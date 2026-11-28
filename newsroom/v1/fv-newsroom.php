@@ -10,6 +10,7 @@ require_once __DIR__.'/review.php';
 require_once __DIR__.'/seo.php';
 require_once __DIR__.'/live.php';
 require_once __DIR__.'/editorial.php';
+require_once __DIR__.'/portal.php';
 
 function fvn_desks() {
     return [
