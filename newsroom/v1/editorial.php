@@ -104,14 +104,15 @@ function fvn_create_lead_draft() {
         if (!$id) {
             $id=wp_insert_post([
                 'post_type'=>'fv_news','post_status'=>'draft','post_author'=>get_current_user_id(),
-                'post_title'=>'','post_content'=>'','post_excerpt'=>'',
+                'post_title'=>'[Research required] '.$key,'post_content'=>'','post_excerpt'=>'',
                 'meta_input'=>['_fvn_lead_key'=>$key,'_fvn_source_url'=>$lead['url']],
             ],true);
-            if (is_wp_error($id)||!$id) wp_die('Draft could not be created','',['response'=>500]);
+            if (is_wp_error($id)||!$id) { $id=0; throw new RuntimeException('Draft could not be created'); }
             $rank=fvn_triage($lead,time());
             if (isset(fvn_desks()[$rank['desk']])) wp_set_object_terms($id,$rank['desk'],'fv_news_desk',false);
         }
-    } finally { delete_option($lock); }
+    } catch (Throwable $error) { $id=0; } finally { delete_option($lock); }
+    if (!$id) wp_die('Draft could not be created','',['response'=>500]);
     if (!current_user_can('edit_post',$id)) wp_die('Existing draft is assigned to another editor','',['response'=>403]);
     wp_safe_redirect(admin_url('post.php?post='.(int)$id.'&action=edit'));exit;
 }
