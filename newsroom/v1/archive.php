@@ -20,12 +20,12 @@ $terms=get_terms(['taxonomy'=>'fv_news_desk','hide_empty'=>false]);
             } ?>
         </nav>
     </header>
-    <?php fvn_live_marker(); ?>
+    <?php fvn_live_marker(); fvn_latest_strip(); ?>
     <div class="fvn-columns">
         <section aria-labelledby="fvn-latest">
             <div class="fvn-section-heading"><h2 id="fvn-latest">Latest reporting</h2><span>Newest first</span></div>
             <div class="fvn-grid">
-                <?php $index=0; while (have_posts()) : the_post(); ?>
+                <?php $index=0; while (have_posts()) : the_post(); if (!fvn_ready(get_the_ID())) continue; ?>
                     <article <?php post_class('fvn-card '.($index++===0 && !is_paged()?'fvn-lead':'')); ?>>
                         <?php if (has_post_thumbnail()) : ?>
                             <a class="fvn-image" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php the_post_thumbnail('large',['loading'=>$index===1?'eager':'lazy','decoding'=>'async']); ?></a>
@@ -33,7 +33,8 @@ $terms=get_terms(['taxonomy'=>'fv_news_desk','hide_empty'=>false]);
                         <div class="fvn-card-copy">
                             <p class="fvn-kicker"><?php
                                 $names=wp_get_post_terms(get_the_ID(),'fv_news_desk',['fields'=>'names']);
-                                if (!is_wp_error($names)) echo esc_html(implode(' · ',$names));
+                                echo esc_html(fvn_story_type_label(get_the_ID()));
+                                if (!is_wp_error($names) && $names) echo ' · '.esc_html(implode(' · ',$names));
                             ?></p>
                             <h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
                             <p><?php echo esc_html(wp_trim_words(get_the_excerpt(),36)); ?></p>
@@ -51,5 +52,6 @@ $terms=get_terms(['taxonomy'=>'fv_news_desk','hide_empty'=>false]);
             <div class="fvn-rail-box"><p class="fvn-kicker">HOW WE REPORT</p><h2>Evidence before speculation.</h2><p>We distinguish established facts, developing reports and unresolved questions.</p><a href="<?php echo esc_url(home_url('/editorial-standards/')); ?>">Our editorial standards</a></div>
         </aside>
     </div>
+    <?php fvn_desk_directory(); ?>
 </main>
 <?php get_footer(); ?>
