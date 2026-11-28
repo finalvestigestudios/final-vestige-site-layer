@@ -2,7 +2,7 @@
 /**
  * Plugin Name: FV Newsroom (review candidate)
  * Description: Dedicated, evidence-first news archive and private source lead queue. Independent candidate; not loaded by Site Layer.
- * Version: 0.3.0
+ * Version: 0.4.0
  */
 if (!defined('ABSPATH')) { exit; }
 require_once __DIR__.'/sources.php';
@@ -11,6 +11,7 @@ require_once __DIR__.'/seo.php';
 require_once __DIR__.'/live.php';
 require_once __DIR__.'/editorial.php';
 require_once __DIR__.'/portal.php';
+require_once __DIR__.'/handoff.php';
 
 function fvn_desks() {
     return [
@@ -80,6 +81,9 @@ function fvn_box_render($post) {
             esc_attr($key),esc_html($label),esc_textarea(get_post_meta($post->ID,'_fvn_'.$key,true)));
     }
     echo '<p>Save as draft before publication. A source link is not verification. An image must be cleared at item level and have accurate alternative text.</p>';
+    if ($post->post_status==='draft'&&get_post_meta($post->ID,'_fvn_lead_key',true)) {
+        echo '<p><a href="'.esc_url(fvn_handoff_url($post->ID)).'">Import private editorial response</a></p>';
+    }
     echo '<p>Review status: '.(fvn_ready($post->ID)?'Saved snapshot approved':'Not approved / changes require review').'</p>';
     if (current_user_can('publish_posts') && $post->ID && $post->post_status==='draft') {
         echo '<p><a href="'.esc_url(fvn_review_url($post->ID)).'">Review saved draft separately</a></p>';
@@ -144,7 +148,7 @@ function fvn_template($template) {
 add_filter('template_include','fvn_template');
 function fvn_assets() {
     if (is_post_type_archive('fv_news') || is_tax('fv_news_desk') || is_singular('fv_news')) {
-        wp_enqueue_style('fvn-news',plugins_url('news.css',__FILE__),[],'0.3.0');
+        wp_enqueue_style('fvn-news',plugins_url('news.css',__FILE__),[],'0.4.0');
     }
 }
 add_action('wp_enqueue_scripts','fvn_assets');
