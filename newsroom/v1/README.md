@@ -5,13 +5,21 @@
 ## Objective
 Build an editorially independent news destination at /news/ with responsive image-led cards, eight topic desks, chronological articles, real publication dates, source links, original contribution, and image-level provenance. Investigations remain the evergreen archive. News is time-sensitive, not a cloned feed.
 
+## Sprint 3 (2026-11-28)
+- Eight RSS source candidates (three added: USGS National, NTSB press, NTSB reports) and five official manual watch pages (National Archives, AARO, Smithsonian), collectively representing all eight desks. Official links checked, actual feed parsing not witnessed. HTML pages are not automatically collected.
+- Private source-title triage: freshness, keyword relevance, baseline and routine-content penalty. It is not demand, popularity, or credibility measurement. Downloadable evidence-first research packets and nonce-protected draft creation; no external LLM invocation, no automatic writing, and no publication.
+- Added required claim ledger, original contribution, reporting type and image context fields. Old approvals cannot cover newly required fields. Image rights still need actual item-level clearance.
+- Added real latest headline strip, reporting labels and desk-specific article grids; no fake breaking/trending or seed content. Existing archive hides articles whose approval is invalid; single-page, REST and feed surfaces remain mandatory privacy/invalidation tests. Portal rendering uses several bounded queries; measure query cost and cache behavior.
+- Source registry PHP syntax and 10/10 offline contract checks executed in local PHP. Exact tested Git blobs: sources.php 6db59dac64bc169ba79adcda5b19061755e56435 and test_sources.php f8234d1e9fb86557b8983d543531fa89a21048b8; both matched connector readback/update. Test container direct raw.githubusercontent.com download failed DNS; copies were reconstructed from connector content and matched Git blob hashes before/after execution. No integration tests, new editorial module or portal runtime tests witnessed.
+- Current blockers: live feed tests, source terms, access control and approval/invalidation testing, private draft creation/recovery tests, editorial model connection, automatic page adapters, real imagery, consent-approved conversion integrations, staging deployment and QD exact-SHA approval. No runtime activated.
+
 ## Sprint 2 (2026-11-28)
 - Five RSS endpoint candidates: NASA News Releases, NOAA, MIT Research, MIT Anthropology, MIT Neuroscience. Published directories verified; actual WordPress feed parsing and rights checks pending.
 - Source deduplication strips campaign parameters only; source health, backoff and atomic option-lock candidate integrated. Interrupted workers require a controlled stale-lock investigation.
 - Separate saved-draft review and exact-data fingerprint; attachment binary replacement, permissions and concurrent/REST writes require staging tests. No future scheduling allowed. Publication locked by default.
 - Opt-in NewsArticle JSON-LD and rolling two-day news sitemap. Existing SEO schema, canonical tags, author metadata and indexability must be validated; no search-console submission performed.
 - Opt-in public revision-only endpoint and one-minute visible-tab polling. No auto-reload, no draft metadata in the endpoint, failures back off. Cache and page-change behavior require end-to-end staging tests.
-- Native PHP lint and Node syntax checks passed on the exact committed sources.php and live.js blobs. Eight PHP contract checks and five simulated-browser tests passed locally. No full WordPress runtime or browser integration test performed.
+- Prior sprint reported eight PHP and five simulated-browser tests passing; execution receipts were not independently available during sprint 3. Treat those historical results as unverified; the sprint 3 source check above is independently witnessed. No full WordPress runtime or browser integration test performed.
 
 ## Included in sprint 1 (historical)
 - WordPress custom post type and taxonomy, native archive and pagination.
@@ -53,4 +61,4 @@ Target collection 5 minutes (not a guarantee); publication as quickly as verific
 7. Seed real verified stories, clear images, connect existing conversion path and navigation, and verify rollback before release.
 
 ## Release status
-Candidate only. Native component tests executed locally as noted above. No WordPress integration tests. No public site changes, production merges, route creation, menu updates, feed activation or news publishing.
+Candidate only. Only the sprint 3 source registry checks are independently witnessed here. No WordPress integration tests. No public site changes, production merges, route creation, menu updates, feed activation or news publishing.
