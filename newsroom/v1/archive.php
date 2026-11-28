@@ -20,6 +20,7 @@ $terms=get_terms(['taxonomy'=>'fv_news_desk','hide_empty'=>false]);
             } ?>
         </nav>
     </header>
+    <?php fvn_live_marker(); ?>
     <div class="fvn-columns">
         <section aria-labelledby="fvn-latest">
             <div class="fvn-section-heading"><h2 id="fvn-latest">Latest reporting</h2><span>Newest first</span></div>
