@@ -5,11 +5,19 @@
 ## Objective
 Build an editorially independent news destination at /news/ with responsive image-led cards, eight topic desks, chronological articles, real publication dates, source links, original contribution, and image-level provenance. Investigations remain the evergreen archive. News is time-sensitive, not a cloned feed.
 
-## Included
+## Sprint 2 (2026-11-28)
+- Five RSS endpoint candidates: NASA News Releases, NOAA, MIT Research, MIT Anthropology, MIT Neuroscience. Published directories verified; actual WordPress feed parsing and rights checks pending.
+- Source deduplication strips campaign parameters only; source health, backoff and atomic option-lock candidate integrated. Interrupted workers require a controlled stale-lock investigation.
+- Separate saved-draft review and exact-data fingerprint; attachment binary replacement, permissions and concurrent/REST writes require staging tests. No future scheduling allowed. Publication locked by default.
+- Opt-in NewsArticle JSON-LD and rolling two-day news sitemap. Existing SEO schema, canonical tags, author metadata and indexability must be validated; no search-console submission performed.
+- Opt-in public revision-only endpoint and one-minute visible-tab polling. No auto-reload, no draft metadata in the endpoint, failures back off. Cache and page-change behavior require end-to-end staging tests.
+- Native PHP lint and Node syntax checks passed on the exact committed sources.php and live.js blobs. Eight PHP contract checks and five simulated-browser tests passed locally. No full WordPress runtime or browser integration test performed.
+
+## Included in sprint 1 (historical)
 - WordPress custom post type and taxonomy, native archive and pagination.
 - Scoped responsive archive design, image slots and evidence section on article pages.
 - First-party NASA discovery adapter, admin-only bounded lead queue, age and URL validation, source health, and five-minute WP-Cron interval. Discovery disabled unless FV_NEWS_DISCOVERY_ENABLED is explicitly true. WP-Cron is not a guaranteed clock; use an approved server scheduler and measure latency.
-- Draft-first review metadata and basic publish checks for source, image, alt, reviewer and desk. The checks are NOT a substitute for editorial review, are not content-hash-bound, and need REST/block-editor, scheduled-post, concurrent update and permission tests before use.
+- Draft-first review metadata and basic publish checks for source, image, alt, reviewer and desk. The checks are NOT a substitute for editorial review, were not content-hash-bound in sprint 1, and still need REST/block-editor, scheduled-post, concurrent update and permission tests before use.
 - No fake sample articles or invented dates.
 
 ## Editorial workflow
@@ -35,5 +43,14 @@ Add NTSB, CSB, universities, archaeology institutes, journals, official UAP repo
 ## Reliability
 Target collection 5 minutes (not a guarantee); publication as quickly as verification permits. Never claim live or breaking unless timestamps and facts support it. On feed outage retain last valid leads and show internal error; never invent content. Queue is limited to 150 recent links; no original news report is created automatically. Review concurrency and update semantics before production.
 
+## Staging acceptance gates
+1. Verify route availability, plugin deployment architecture, existing SEO plugin conflicts and public vs private behavior.
+2. Exercise every configured feed using WordPress HTTP client; test slow feeds, duplicate links, seven-day limit, malformed items, lock and recovery; review terms and image rights separately.
+3. Test saved-draft approval, capability boundaries, invalidation, REST and classic/block editor write order, publication transition, edit handling, scheduled posts, and single/archive/feed privacy. Keep publication disabled until passed.
+4. Validate sitemap XML and original publication time, structured data uniqueness, image dimensions, indexing configuration and author identity; submit only after public release.
+5. Test revision endpoint and mobile/desktop archive; verify no stale-cache loop, load impact and accessible interaction.
+6. Remove or package test-only files outside the public plugin installation. No test fixture or mock is production code.
+7. Seed real verified stories, clear images, connect existing conversion path and navigation, and verify rollback before release.
+
 ## Release status
-Candidate only. No native PHP or WordPress integration tests run from the connector. No public site changes, production merges, route creation, menu updates, feed activation or news publishing.
+Candidate only. Native component tests executed locally as noted above. No WordPress integration tests. No public site changes, production merges, route creation, menu updates, feed activation or news publishing.
