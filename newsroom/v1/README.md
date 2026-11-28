@@ -5,6 +5,13 @@
 ## Objective
 Build an editorially independent news destination at /news/ with responsive image-led cards, eight topic desks, chronological articles, real publication dates, source links, original contribution, and image-level provenance. Investigations remain the evergreen archive. News is time-sensitive, not a cloned feed.
 
+## Sprint 4 (2026-11-28)
+- Added a private research response importer and explicit JSON response contract to downloadable source packets. Bounded plain text and claim/image schemas, exact lead key and primary URL binding, draft-specific permissions, nonce, protected metadata, no HTML or extra publish fields. Stores unverified proposals only; does not overwrite editorial article content, apply images, attest rights, set reviewer fields, call AI services or publish.
+- WordPress UI integration: draft editor links to import screen; saved response is escaped for display. All release flags remain unchanged.
+- Native PHP ran 16/16 offline cases on a reconstructed validator excerpt; source readback matched 2609 characters and FNV-1a e67c3fe0 (non-cryptographic comparison), Git blob 18c3dc8a46c89fb7a9643c514480d43fa68dd5cf. The new CLI regression runner is committed for repeatability but its full-module invocation was not witnessed. No WordPress integration, permissions, persistence or external model tests.
+- WordPress staging listing returned a plan/hosting eligibility error; no staging site could be confirmed or created. Use an approved local/container WordPress fixture or isolated non-production deployment path, then exact-SHA review. No plan purchase or production modification.
+- Next: verify sources through WordPress runtime; connect a controlled AI relay to the research packet interface; validate editorial review, rights clearance, article render and private metadata boundaries. Image retrieval and live publication remain pending. 
+
 ## Sprint 3 (2026-11-28)
 - Eight RSS source candidates (three added: USGS National, NTSB press, NTSB reports) and five official manual watch pages (National Archives, AARO, Smithsonian), collectively representing all eight desks. Official links checked, actual feed parsing not witnessed. HTML pages are not automatically collected.
 - Private source-title triage: freshness, keyword relevance, baseline and routine-content penalty. It is not demand, popularity, or credibility measurement. Downloadable evidence-first research packets and nonce-protected draft creation; no external LLM invocation, no automatic writing, and no publication.
