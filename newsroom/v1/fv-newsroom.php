@@ -2,9 +2,12 @@
 /**
  * Plugin Name: FV Newsroom (review candidate)
  * Description: Dedicated, evidence-first news archive and private source lead queue. Independent candidate; not loaded by Site Layer.
- * Version: 0.1.0
+ * Version: 0.2.0
  */
 if (!defined('ABSPATH')) { exit; }
+require_once __DIR__.'/sources.php';
+require_once __DIR__.'/review.php';
+require_once __DIR__.'/seo.php';
 
 function fvn_desks() {
     return [
@@ -38,6 +41,7 @@ function fvn_activate() {
             wp_insert_term($label,'fv_news_desk',['slug'=>$slug]);
         }
     }
+    fvn_news_rewrite();
     flush_rewrite_rules(false);
 }
 register_activation_hook(__FILE__,'fvn_activate');
@@ -69,8 +73,10 @@ function fvn_box_render($post) {
             esc_attr($key),esc_html($label),esc_textarea(get_post_meta($post->ID,'_fvn_'.$key,true)));
     }
     echo '<p>Save as draft before publication. A source link is not verification. An image must be cleared at item level and have accurate alternative text.</p>';
-    printf('<p><label><input type="checkbox" name="fvn_reviewed" value="1" %s> I reviewed the exact story, original value, claims, image permissions and corrections implications.</label></p>',
-        checked(get_post_meta($post->ID,'_fvn_reviewed',true),'1',false));
+    echo '<p>Review status: '.(fvn_ready($post->ID)?'Saved snapshot approved':'Not approved / changes require review').'</p>';
+    if (current_user_can('publish_posts') && $post->ID && $post->post_status==='draft') {
+        echo '<p><a href="'.esc_url(fvn_review_url($post->ID)).'">Review saved draft separately</a></p>';
+    }
 }
 function fvn_save($id) {
     if (wp_is_post_revision($id) || wp_is_post_autosave($id) ||
@@ -81,38 +87,39 @@ function fvn_save($id) {
         $value = isset($data[$key]) && is_string($data[$key]) ? $data[$key] : '';
         update_post_meta($id,'_fvn_'.$key,substr(sanitize_textarea_field($value),0,4000));
     }
-    update_post_meta($id,'_fvn_reviewed',isset($_POST['fvn_reviewed']) ? '1' : '0');
+    // Review approval is issued separately by a publisher after saving.
 }
 add_action('save_post_fv_news','fvn_save');
 function fvn_https($url) {
     $p=wp_parse_url($url);
     return is_array($p) && ($p['scheme']??'')==='https' && !empty($p['host']) && empty($p['user']) && empty($p['pass']);
 }
-function fvn_ready($id) {
-    if (!$id || get_post_meta($id,'_fvn_reviewed',true)!=='1') return false;
+function fvn_evidence_complete($id) {
+    $p=get_post($id);
+    if (!$p||$p->post_type!=='fv_news'||$p->post_password!==''||trim($p->post_title)===''||trim(wp_strip_all_tags($p->post_content))==='') return false;
     foreach (fvn_fields() as $key=>$label) {
         $v=get_post_meta($id,'_fvn_'.$key,true);
         if (!is_string($v) || trim($v)==='') return false;
         if (in_array($key,['source_url','image_url'],true) && !fvn_https($v)) return false;
     }
     $image=get_post_thumbnail_id($id);
+    $terms=wp_get_post_terms($id,'fv_news_desk',['fields'=>'ids']);
     return $image && wp_attachment_is_image($image) &&
         trim((string)get_post_meta($image,'_wp_attachment_image_alt',true))!=='' &&
-        (bool)wp_get_post_terms($id,'fv_news_desk',['fields'=>'ids']) &&
-        !is_wp_error(wp_get_post_terms($id,'fv_news_desk',['fields'=>'ids']));
+        !is_wp_error($terms) && !empty($terms);
 }
 // Publication is human-only. Existing draft evidence is required; no feed item becomes a post.
 function fvn_gate($data,$postarr) {
     if (($data['post_type']??'')==='fv_news' && in_array($data['post_status']??'',['publish','future'],true)) {
         $id=(int)($postarr['ID']??0);
-        if (!fvn_ready($id)) $data['post_status']='draft';
+        if (!fvn_publication_enabled()||$data['post_status']==='future'||!current_user_can('publish_posts')||!fvn_ready($id)||!fvn_proposed_matches_saved($data,$id)) $data['post_status']='draft';
     }
     return $data;
 }
 add_filter('wp_insert_post_data','fvn_gate',10,2);
 // Re-evaluate after metabox, terms and featured image writes where available.
 function fvn_final_gate($id,$post) {
-    if ($post->post_type==='fv_news' && in_array($post->post_status,['publish','future'],true) && !fvn_ready($id)) {
+    if ($post->post_type==='fv_news' && in_array($post->post_status,['publish','future'],true) && (!fvn_publication_enabled()||$post->post_status==='future'||!fvn_ready($id))) {
         remove_action('wp_after_insert_post','fvn_final_gate',100);
         wp_update_post(['ID'=>$id,'post_status'=>'draft']);
         add_action('wp_after_insert_post','fvn_final_gate',100,2);
@@ -129,7 +136,7 @@ function fvn_template($template) {
 add_filter('template_include','fvn_template');
 function fvn_assets() {
     if (is_post_type_archive('fv_news') || is_tax('fv_news_desk') || is_singular('fv_news')) {
-        wp_enqueue_style('fvn-news',plugins_url('news.css',__FILE__),[],'0.1.0');
+        wp_enqueue_style('fvn-news',plugins_url('news.css',__FILE__),[],'0.2.0');
     }
 }
 add_action('wp_enqueue_scripts','fvn_assets');
@@ -147,7 +154,7 @@ add_filter('the_content','fvn_evidence',20);
 // Source polling is OFF until an operator enables the constant after reviewing the source registry.
 // Discovery stores only bounded metadata in a private admin queue, never article bodies or images.
 function fvn_sources() {
-    return ['nasa'=>['label'=>'NASA','url'=>'https://www.nasa.gov/news-release/feed/','domain'=>'nasa.gov','desk'=>'science-space']];
+    return fvn_source_registry();
 }
 function fvn_schedule($s) { $s['fvn_five_minutes']=['interval'=>300,'display'=>'FV five minutes']; return $s; }
 add_filter('cron_schedules','fvn_schedule');
@@ -166,37 +173,54 @@ function fvn_source_match($url,$domain) {
     return $host===$domain || substr($host,-strlen('.'.$domain))==='.' . $domain;
 }
 function fvn_collect() {
-    if (!fvn_enabled() || get_transient('fvn_lead_lock')) return;
-    set_transient('fvn_lead_lock',1,240);
+    // Atomic option insert rather than a non-atomic transient check/set.
+    // A killed worker leaves an intentional fail-closed lock for operator review.
+    if (!fvn_enabled()||!add_option('fvn_lead_lock_v2',time(),'','no')) return;
+    $cache=function(){return 300;};
     try {
         require_once ABSPATH.WPINC.'/feed.php';
-        $cache=function(){return 300;};
         add_filter('wp_feed_cache_transient_lifetime',$cache);
-        $leads=get_option('fvn_source_leads',[]);
-        if (!is_array($leads)) $leads=[];
-        $health=[];
+        $stored=get_option('fvn_source_leads',[]);
+        $leads=[];
+        foreach ((array)$stored as $lead) {
+            if (!is_array($lead)||empty($lead['url'])) continue;
+            $key=fvn_source_key($lead['url']);
+            if ($key) $leads[$key]=$lead;
+        }
+        $health=(array)get_option('fvn_source_health',[]);
         foreach (fvn_sources() as $key=>$source) {
+            $previous=$health[$key]??[];
+            $now=time();
+            // Back off a repeatedly unavailable endpoint up to one hour.
+            if (!empty($previous['failure_streak'])&&$now-(int)($previous['checked']??0)<min(3600,300*2**min(4,(int)$previous['failure_streak']))) continue;
             $feed=fetch_feed($source['url']);
-            if (is_wp_error($feed)) { $health[$key]=['ok'=>false,'checked'=>time()]; continue; }
-            $health[$key]=['ok'=>true,'checked'=>time()];
+            if (is_wp_error($feed)) {
+                $health[$key]=fvn_source_health_record($previous,false,$now);
+                continue;
+            }
+            $accepted=0;
             foreach ($feed->get_items(0,20) as $item) {
                 $url=esc_url_raw($item->get_permalink(),['https']);
                 $date=(int)$item->get_date('U');
-                if (!fvn_source_match($url,$source['domain']) || !$date || $date<time()-7*DAY_IN_SECONDS || $date>time()+300) continue;
-                $hash=hash('sha256',$url);
-                if (isset($leads[$hash])) continue;
-                $title=trim(wp_strip_all_tags($item->get_title()));
+                if (!fvn_source_match($url,$source['domain'])||!$date||$date<$now-7*DAY_IN_SECONDS||$date>$now+300) continue;
+                $hash=fvn_source_key($url);
+                if (!$hash||isset($leads[$hash])) continue;
+                $title=fvn_source_title($item->get_title());
                 if (!$title) continue;
-                $leads[$hash]=['title'=>substr($title,0,500),'url'=>$url,'published'=>$date,
-                    'discovered'=>time(),'source'=>$source['label'],'desk'=>$source['desk']];
+                $leads[$hash]=['title'=>$title,'url'=>$url,'published'=>$date,
+                    'discovered'=>$now,'source'=>$source['label'],'desk'=>$source['desk']];
+                $accepted++;
             }
+            $health[$key]=fvn_source_health_record($previous,true,$now,$accepted);
         }
-        remove_filter('wp_feed_cache_transient_lifetime',$cache);
         $leads=array_filter($leads,function($l){return ($l['published']??0)>=time()-7*DAY_IN_SECONDS;});
         uasort($leads,function($a,$b){return $b['published']<=>$a['published'];});
         update_option('fvn_source_leads',array_slice($leads,0,150,true),false);
         update_option('fvn_source_health',$health,false);
-    } finally { delete_transient('fvn_lead_lock'); }
+    } finally {
+        remove_filter('wp_feed_cache_transient_lifetime',$cache);
+        delete_option('fvn_lead_lock_v2');
+    }
 }
 add_action('fvn_collect_leads','fvn_collect');
 function fvn_admin_menu() {
@@ -207,8 +231,9 @@ function fvn_admin() {
     if (!current_user_can('edit_posts')) return;
     echo '<div class="wrap"><h1>FV News source leads</h1><p>Private leads only. Verify each item, add original reporting, clear images, and create a separate editorial draft. No automatic publishing.</p>';
     echo '<p>Discovery: '.(fvn_enabled()?'Enabled':'Disabled').'</p>';
+    if (get_option('fvn_lead_lock_v2')) echo '<p>Collector locked; investigate the worker before clearing a stale lock.</p>';
     foreach ((array)get_option('fvn_source_health',[]) as $k=>$h) {
-        printf('<p>%s: %s — %s UTC</p>',esc_html($k),!empty($h['ok'])?'Feed read':'Feed error',esc_html(gmdate('Y-m-d H:i',(int)$h['checked'])));
+        printf('<p>%s: %s — checked %s UTC · consecutive errors %d · new leads %d</p>',esc_html($k),!empty($h['ok'])?'Feed read':'Feed error',esc_html(gmdate('Y-m-d H:i',(int)$h['checked'])),(int)($h['failure_streak']??0),(int)($h['accepted']??0));
     }
     echo '<ul>';
     foreach ((array)get_option('fvn_source_leads',[]) as $lead) {
