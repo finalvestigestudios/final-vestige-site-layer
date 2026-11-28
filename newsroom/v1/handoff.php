@@ -15,14 +15,14 @@ function fvn_handoff_validate($raw,$expected_key,$expected_url) {
     if (!in_array($r['story_type'],['news','developing','analysis','research','correction'],true)) return ['error'=>'Invalid reporting type.'];
     if (!is_array($r['claims'])||count($r['claims'])<1||count($r['claims'])>16||array_values($r['claims'])!==$r['claims']) return ['error'=>'Provide 1–16 material claims.'];
     foreach ($r['claims'] as $c) {
-        if (!is_array($c)||count($c)!==4||array_diff(['claim','source_url','evidence','limitations'],array_keys($c))||!fvn_https($c['source_url']??'')) return ['error'=>'Invalid claim evidence record.'];
+        if (!is_array($c)||count($c)!==4||array_diff(['claim','source_url','evidence','limitations'],array_keys($c))||!is_string($c['source_url']??null)||!fvn_https($c['source_url'])) return ['error'=>'Invalid claim evidence record.'];
         foreach (['claim','evidence','limitations'] as $k) {
             if (!is_string($c[$k])||strlen($c[$k])>1000||trim($c[$k])===''||strip_tags($c[$k])!==$c[$k]) return ['error'=>'Incomplete claim or limitations.'];
         }
     }
     if (!is_array($r['images'])||count($r['images'])>5||array_values($r['images'])!==$r['images']) return ['error'=>'Invalid image candidates.'];
     foreach ($r['images'] as $im) {
-        if (!is_array($im)||count($im)!==6||array_diff(['record_url','creator','rights_basis','credit','alt','context'],array_keys($im))||!fvn_https($im['record_url']??'')) return ['error'=>'Invalid image record.'];
+        if (!is_array($im)||count($im)!==6||array_diff(['record_url','creator','rights_basis','credit','alt','context'],array_keys($im))||!is_string($im['record_url']??null)||!fvn_https($im['record_url'])) return ['error'=>'Invalid image record.'];
         foreach (['creator','rights_basis','credit','alt','context'] as $k) {
             if (!is_string($im[$k])||strlen($im[$k])>500||trim($im[$k])===''||strip_tags($im[$k])!==$im[$k]) return ['error'=>'Incomplete image provenance.'];
         }
@@ -67,7 +67,8 @@ function fvn_handoff_save() {
     // Protected metadata is not registered for REST. Never fill evidence or review fields automatically.
     $json=wp_json_encode($r['response'],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES);
     if ($json===false) wp_die('Encoding failed','',['response'=>400]);
-    update_post_meta($id,'_fvn_research_response',wp_slash($json));
+    $saved=update_post_meta($id,'_fvn_research_response',wp_slash($json));
+    if ($saved===false&&get_post_meta($id,'_fvn_research_response',true)!==$json) wp_die('Candidate could not be saved','',['response'=>500]);
     update_post_meta($id,'_fvn_research_response_at',gmdate(DATE_W3C));
     wp_safe_redirect(fvn_handoff_url($id));exit;
 }
