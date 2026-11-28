@@ -62,6 +62,14 @@ function fvn_packet($lead,$key,$now) {
         ],
         'deliverable_fields'=>['original_headline','summary','story_type','article_body','claim_ledger','original_contribution','unresolved_questions','source_urls','image_candidates','related_fv_links','seo_title','meta_description'],
         'image_requirements'=>['exact_item_url','creator','license_or_permission','credit','accurate_alt','actual_event_vs_illustration','restrictions'],
+        'response_contract'=>[
+            'schema'=>'fv-news-editorial-response/1',
+            'lead_key'=>$key,'primary_source'=>$lead['url'],
+            'fields'=>['headline','summary','body','story_type','original_contribution','claims','images','seo_title','meta_description'],
+            'claim_fields'=>['claim','source_url','evidence','limitations'],
+            'image_fields'=>['record_url','creator','rights_basis','credit','alt','context'],
+            'instructions'=>'Return one JSON object with schema, lead_key, primary_source and fields listed here. All prose is plain text; claims (1–16) and images (0–5) are arrays of objects. No HTML, extra keys, approval or publish instructions. Leave images empty if no candidate is known; do not guess a license.',
+        ],
         'publication_authorized'=>false,
     ];
 }
