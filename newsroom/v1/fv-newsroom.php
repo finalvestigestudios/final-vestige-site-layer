@@ -2,13 +2,14 @@
 /**
  * Plugin Name: FV Newsroom (review candidate)
  * Description: Dedicated, evidence-first news archive and private source lead queue. Independent candidate; not loaded by Site Layer.
- * Version: 0.2.0
+ * Version: 0.3.0
  */
 if (!defined('ABSPATH')) { exit; }
 require_once __DIR__.'/sources.php';
 require_once __DIR__.'/review.php';
 require_once __DIR__.'/seo.php';
 require_once __DIR__.'/live.php';
+require_once __DIR__.'/editorial.php';
 
 function fvn_desks() {
     return [
@@ -58,8 +59,12 @@ function fvn_fields() {
     return [
         'source_url'=>'Primary source HTTPS URL',
         'source_notes'=>'Verification, original reporting and additional sources',
+        'claim_ledger'=>'Material claims and direct evidence, with limitations and conflicting findings',
+        'original_contribution'=>'Original reporting or context that adds value beyond the source',
+        'story_type'=>'Reporting type: news, developing, analysis, research, or correction',
         'image_url'=>'Original image record / licensing URL',
         'image_credit'=>'Image credit, license and any restrictions',
+        'image_context'=>'Image relationship to the event: documentary or illustrative; date and caption accuracy',
         'reviewer'=>'Actual responsible reviewer',
     ];
 }
@@ -97,12 +102,13 @@ function fvn_https($url) {
 }
 function fvn_evidence_complete($id) {
     $p=get_post($id);
-    if (!$p||$p->post_type!=='fv_news'||$p->post_password!==''||trim($p->post_title)===''||trim(wp_strip_all_tags($p->post_content))==='') return false;
+    if (!$p||$p->post_type!=='fv_news'||$p->post_password!==''||trim($p->post_title)===''||strpos($p->post_title,'[Research required]')===0||trim(wp_strip_all_tags($p->post_content))==='') return false;
     foreach (fvn_fields() as $key=>$label) {
         $v=get_post_meta($id,'_fvn_'.$key,true);
         if (!is_string($v) || trim($v)==='') return false;
         if (in_array($key,['source_url','image_url'],true) && !fvn_https($v)) return false;
     }
+    if (!in_array(strtolower(trim((string)get_post_meta($id,'_fvn_story_type',true))),['news','developing','analysis','research','correction'],true)) return false;
     $image=get_post_thumbnail_id($id);
     $terms=wp_get_post_terms($id,'fv_news_desk',['fields'=>'ids']);
     return $image && wp_attachment_is_image($image) &&
@@ -137,7 +143,7 @@ function fvn_template($template) {
 add_filter('template_include','fvn_template');
 function fvn_assets() {
     if (is_post_type_archive('fv_news') || is_tax('fv_news_desk') || is_singular('fv_news')) {
-        wp_enqueue_style('fvn-news',plugins_url('news.css',__FILE__),[],'0.2.0');
+        wp_enqueue_style('fvn-news',plugins_url('news.css',__FILE__),[],'0.3.0');
     }
 }
 add_action('wp_enqueue_scripts','fvn_assets');
@@ -236,9 +242,7 @@ function fvn_admin() {
     foreach ((array)get_option('fvn_source_health',[]) as $k=>$h) {
         printf('<p>%s: %s — checked %s UTC · consecutive errors %d · new leads %d</p>',esc_html($k),!empty($h['ok'])?'Feed read':'Feed error',esc_html(gmdate('Y-m-d H:i',(int)$h['checked'])),(int)($h['failure_streak']??0),(int)($h['accepted']??0));
     }
-    echo '<ul>';
-    foreach ((array)get_option('fvn_source_leads',[]) as $lead) {
-        printf('<li><a href="%s">%s</a> — %s · %s UTC</li>',esc_url($lead['url']),esc_html($lead['title']),esc_html($lead['source']),esc_html(gmdate('Y-m-d H:i',$lead['published'])));
-    }
-    echo '</ul></div>';
+    fvn_render_ranked_queue(get_option('fvn_source_leads',[]));
+    fvn_render_watchlist();
+    echo '</div>';
 }
