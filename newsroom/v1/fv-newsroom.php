@@ -8,6 +8,7 @@ if (!defined('ABSPATH')) { exit; }
 require_once __DIR__.'/sources.php';
 require_once __DIR__.'/review.php';
 require_once __DIR__.'/seo.php';
+require_once __DIR__.'/live.php';
 
 function fvn_desks() {
     return [
