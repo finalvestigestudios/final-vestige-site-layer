@@ -48,6 +48,7 @@ $terms=get_terms(['taxonomy'=>'fv_news_desk','hide_empty'=>false]);
             <?php the_posts_pagination(['mid_size'=>1,'prev_text'=>'Previous','next_text'=>'Next']); ?>
         </section>
         <aside class="fvn-rail" aria-label="Explore Final Vestige">
+            <?php echo fvn_dispatch_card(); ?>
             <div class="fvn-rail-box"><p class="fvn-kicker">THE DAILY EDITION</p><h2>Follow the evidence.</h2><p>Explore source-linked reporting and longer investigations from Final Vestige Studios.</p><a href="<?php echo esc_url(home_url('/blog/')); ?>">Read the investigations</a></div>
             <div class="fvn-rail-box"><p class="fvn-kicker">HOW WE REPORT</p><h2>Evidence before speculation.</h2><p>We distinguish established facts, developing reports and unresolved questions.</p><a href="<?php echo esc_url(home_url('/editorial-standards/')); ?>">Our editorial standards</a></div>
         </aside>
