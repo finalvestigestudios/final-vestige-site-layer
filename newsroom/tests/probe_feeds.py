@@ -2,6 +2,7 @@
 """Read-only feed diagnostics. No article text, images, credentials or WP writes."""
 import concurrent.futures as cf
 import argparse
+import time
 import datetime as dt
 import email.utils
 import json
@@ -27,8 +28,8 @@ def valid_url(url, domains=ALLOWED):
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
     max_redirections = 3
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not valid_url(newurl):
-            raise ValueError("redirect outside approved source domains")
+        if True:
+            raise ValueError("redirect refused")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 def local(tag):
@@ -108,11 +109,34 @@ def main():
         opts.capture_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     # Read the actual committed registry, not a duplicated list of endpoint strings.
     registry = json.loads(subprocess.check_output(["php","-r","define('ABSPATH',1); require 'newsroom/v1/sources.php'; echo json_encode(fvn_source_registry());"],cwd=ROOT,text=True))
+    # Probe each publisher serially. Stop its entire group at the first rate limit
+    # or service-unavailable response rather than immediately trying sibling URLs.
+    groups = {}
+    for key, source in registry.items():
+        if key in ("nasa-photojournal", "nasa-earth-photos"):
+            continue
+        groups.setdefault(source["domain"], []).append((key,source))
+    def group_probe(group):
+        results = []
+        halted = False
+        for pair in group:
+            if halted:
+                results.append({"id":pair[0],"parsed":False,"skipped":"publisher cooldown"})
+                continue
+            if results:
+                time.sleep(5 if pair[1]["domain"]=="loc.gov" else 2)
+            result = probe(pair,opts.capture_dir)
+            results.append(result)
+            halted = result.get("http_status") in (429,503)
+        return results
     with cf.ThreadPoolExecutor(max_workers=4) as pool:
-        rows = list(pool.map(lambda pair: probe(pair, opts.capture_dir),registry.items()))
+        rows = [row for group in pool.map(group_probe,groups.values()) for row in group]
+    for key in ("nasa-photojournal","nasa-earth-photos"):
+        if key in registry:
+            rows.append({"id":key,"parsed":False,"skipped":"quarantine"})
     for row in rows:
         print("FEED_HEALTH "+json.dumps(row,sort_keys=True),flush=True)
-    print("FEED_SUMMARY "+json.dumps({"tested":len(rows),"parsed":sum(r["parsed"] for r in rows),"recent_candidates":sum(r.get("recent_candidates",0) for r in rows)}))
+    print("FEED_SUMMARY "+json.dumps({"configured":len(rows),"tested":sum("skipped" not in r for r in rows),"skipped":sum("skipped" in r for r in rows),"parsed":sum(r["parsed"] for r in rows),"recent_candidates":sum(r.get("recent_candidates",0) for r in rows)}))
     # External health is informational; an outage must not masquerade as a test failure
     # or release approval. Runtime WordPress parsing and usage terms remain separate.
 if __name__ == "__main__":
