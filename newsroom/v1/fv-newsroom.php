@@ -2,7 +2,7 @@
 /**
  * Plugin Name: FV Newsroom (review candidate)
  * Description: Dedicated, evidence-first news archive and private source lead queue. Independent candidate; not loaded by Site Layer.
- * Version: 0.8.0
+ * Version: 0.9.0
  */
 if (!defined('ABSPATH')) { exit; }
 require_once __DIR__.'/sources.php';
@@ -18,6 +18,7 @@ require_once __DIR__.'/promote.php';
 require_once __DIR__.'/media.php';
 require_once __DIR__.'/pacing.php';
 require_once __DIR__.'/feed-fetch.php';
+require_once __DIR__.'/rotation.php';
 
 function fvn_desks() {
     return [
@@ -52,6 +53,7 @@ function fvn_activate() {
         }
     }
     fvn_news_rewrite();
+    fvn_archive_rewrite();
     flush_rewrite_rules(false);
 }
 register_activation_hook(__FILE__,'fvn_activate');
@@ -155,7 +157,7 @@ function fvn_template($template) {
 add_filter('template_include','fvn_template');
 function fvn_assets() {
     if (is_post_type_archive('fv_news') || is_tax('fv_news_desk') || is_singular('fv_news')) {
-        wp_enqueue_style('fvn-news',plugins_url('news.css',__FILE__),[],'0.4.0');
+        wp_enqueue_style('fvn-news',plugins_url('news.css',__FILE__),[],'0.9.0');
     }
 }
 add_action('wp_enqueue_scripts','fvn_assets');
@@ -166,7 +168,7 @@ function fvn_evidence($content) {
     $source=get_post_meta($id,'_fvn_source_url',true);
     $credit=get_post_meta($id,'_fvn_image_credit',true);
     $image=get_post_meta($id,'_fvn_image_url',true);
-    return $content.'<aside class="fvn-evidence"><h2>Sources &amp; image provenance</h2><p><a href="'.esc_url($source).'">Primary source</a></p><p><a href="'.esc_url($image).'">Image record</a> — '.esc_html($credit).'</p><p><a href="'.esc_url(home_url('/editorial-standards/')).'">Editorial standards</a></p></aside>';
+    return $content.'<aside class="fvn-evidence"><h2>Sources &amp; image provenance</h2><p><a href="'.esc_url($source).'">Primary source</a></p><p><a href="'.esc_url($image).'">Image record</a> — '.esc_html($credit).'</p><p><a href="'.esc_url(home_url('/editorial-standards/')) .'">Editorial standards</a></p><p>'.fvn_archive_link().'</p></aside>';
 }
 add_filter('the_content','fvn_evidence',20);
 
