@@ -6,11 +6,15 @@ suffix="fvn-fixture-$$"
 network="$suffix-net"
 db="$suffix-db"
 wp="$suffix-wp"
+capture_dir="$(mktemp -d)"
 cleanup() {
   docker rm -f -v "$wp" "$db" >/dev/null 2>&1 || true
   docker network rm "$network" >/dev/null 2>&1 || true
+  rm -rf -- "$capture_dir"
 }
 trap cleanup EXIT
+# Runner downloads only allowlisted feed responses. WordPress network remains internal.
+python3 newsroom/tests/probe_feeds.py --capture-dir "$capture_dir"
 docker pull mariadb:11.4
 docker pull wordpress:php8.3-apache
 docker network create --internal "$network"
@@ -26,7 +30,7 @@ docker exec "$db" mariadb -ufixture -pfixture-only fvn_fixture -e 'SELECT 1'
 docker run -d --name "$wp" --network "$network" \
   -e WORDPRESS_DB_HOST=fvn-db -e WORDPRESS_DB_NAME=fvn_fixture \
   -e WORDPRESS_DB_USER=fixture -e WORDPRESS_DB_PASSWORD=fixture-only \
-  -e 'WORDPRESS_CONFIG_EXTRA=define("FV_NEWS_PUBLICATION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("FV_NEWS_CONVERSION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("DISABLE_WP_CRON",true);' \
+  -e 'WORDPRESS_CONFIG_EXTRA=define("FV_NEWS_PUBLICATION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("FV_NEWS_CONVERSION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("FV_NEWS_DISCOVERY_ENABLED",getenv("FVN_FIXTURE_DISCOVERY")==="1");define("DISABLE_WP_CRON",true);' \
   wordpress:php8.3-apache >/dev/null
 for i in $(seq 1 60); do
   if docker exec "$wp" test -f /var/www/html/wp-config.php; then break; fi
@@ -43,3 +47,10 @@ docker exec "$wp" php -l /tmp/fvn_fixture.php
 docker exec -e FVN_DISPOSABLE_FIXTURE=1 "$wp" php /tmp/fvn_fixture.php install
 docker exec -e FVN_DISPOSABLE_FIXTURE=1 "$wp" php /tmp/fvn_fixture.php disabled
 docker exec -e FVN_DISPOSABLE_FIXTURE=1 -e FVN_FIXTURE_PUBLISH=1 "$wp" php /tmp/fvn_fixture.php enabled
+
+# Test the plugin collector against response bytes from live HTTPS requests, then synthetic cases.
+docker exec "$wp" mkdir -p /tmp/fvn-captures
+docker cp "$capture_dir/." "$wp:/tmp/fvn-captures/"
+docker cp newsroom/tests/wp_collector_fixture.php "$wp:/tmp/fvn_collector.php"
+docker exec -e FVN_DISPOSABLE_FIXTURE=1 -e FVN_FIXTURE_DISCOVERY=1 "$wp" php /tmp/fvn_collector.php captured
+docker exec -e FVN_DISPOSABLE_FIXTURE=1 -e FVN_FIXTURE_DISCOVERY=1 "$wp" php /tmp/fvn_collector.php synthetic
