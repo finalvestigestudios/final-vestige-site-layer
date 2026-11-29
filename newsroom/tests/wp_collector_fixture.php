@@ -1,0 +1,84 @@
+<?php
+// Real WordPress collector against bounded live-response captures or deterministic test XML.
+// No external requests, production credentials, or published content in this fixture.
+if (PHP_SAPI!=='cli'||getenv('FVN_DISPOSABLE_FIXTURE')!=='1') exit(2);
+$mode=$argv[1]??'';
+if (!in_array($mode,['captured','synthetic'],true)) exit(2);
+$_SERVER['HTTP_HOST']='fv-news.invalid';
+$_SERVER['REQUEST_URI']='/';
+require '/var/www/html/wp-load.php';
+if (DB_NAME!=='fvn_fixture'||DB_HOST!=='fvn-db'||!fvn_enabled()||fvn_publication_enabled()) throw new RuntimeException('Not an isolated discovery-only fixture');
+add_filter('pre_wp_mail','__return_true');
+function expect_collector($condition,$label) {
+    if (!$condition) throw new RuntimeException('FAIL '.$label);
+    echo "PASS ".$label."\n";
+}
+$registry=fvn_source_registry();
+$by_url=[];
+$captures=0;
+foreach ($registry as $key=>$src) {
+    $by_url[$src['url']]=[$key,$src];
+    if (is_file('/tmp/fvn-captures/'.$key.'.xml')) $captures++;
+}
+// Test real SimplePie parsing while preserving isolation and avoiding stale cache.
+add_action('wp_feed_options',function($feed){$feed->enable_cache(false);},99);
+$requests=0;
+add_filter('pre_http_request',function($pre,$args,$url) use ($mode,$by_url,&$requests) {
+    if (!isset($by_url[$url])) return new WP_Error('fixture_block','Outbound request blocked');
+    $requests++;
+    [$key,$src]=$by_url[$url];
+    if ($mode==='captured') {
+        $file='/tmp/fvn-captures/'.$key.'.xml';
+        if (!is_file($file)||filesize($file)>2000000) return new WP_Error('fixture_unavailable','No validated response capture');
+        $body=file_get_contents($file);
+    } else {
+        if ($key==='ntsb-press') return new WP_Error('fixture_failure','Synthetic outage');
+        $base='https://'.$src['domain'].'/fvn-fixture/'.$key;
+        $item=function($title,$url,$date) {
+            return '<item><title>'.esc_html($title).'</title><link>'.esc_html($url).'</link><guid>'.esc_html($url).'</guid><pubDate>'.gmdate(DATE_RSS,$date).'</pubDate><description>PRIVATE-RAW-FIXTURE-BODY</description></item>';
+        };
+        $now=time();
+        $body='<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Fixture</title><link>'.esc_html($src['url']).'</link><description>Fixture</description>'.
+            $item('Fresh discovery',$base,$now-60).
+            $item('Campaign duplicate',$base.'?utm_source=test',$now-120).
+            $item('Old report',$base.'/stale',$now-8*DAY_IN_SECONDS).
+            $item('Future report',$base.'/future',$now+DAY_IN_SECONDS).
+            $item('Foreign source','https://example.invalid/fvn-fixture/'.$key,$now-60).
+            '</channel></rss>';
+    }
+    return ['headers'=>['content-type'=>'application/rss+xml; charset=UTF-8'],'body'=>$body,'response'=>['code'=>200,'message'=>'OK'],'cookies'=>[],'filename'=>null];
+},99,3);
+delete_option('fvn_source_leads');
+delete_option('fvn_source_health');
+delete_option('fvn_lead_lock_v2');
+$before=wp_count_posts('fv_news');
+fvn_collect();
+$leads=(array)get_option('fvn_source_leads',[]);
+$health=(array)get_option('fvn_source_health',[]);
+$after=wp_count_posts('fv_news');
+expect_collector(!get_option('fvn_lead_lock_v2'),'collector releases lock after run');
+expect_collector(count($health)===count($registry),'collector records health for every endpoint');
+expect_collector((array)$before===(array)$after,'collector creates no posts');
+expect_collector(count($leads)<=150,'bounded private lead queue');
+foreach ($leads as $key=>$lead) {
+    if ($key!==fvn_source_key($lead['url'])||$lead['published']<time()-7*DAY_IN_SECONDS||$lead['published']>time()+300||
+        array_diff(array_keys($lead),['title','url','published','discovered','source','desk'])) throw new RuntimeException('Invalid private lead record');
+}
+expect_collector(strpos(wp_json_encode($leads),'PRIVATE-RAW-FIXTURE-BODY')===false,'collector does not store source body');
+if ($mode==='synthetic') {
+    expect_collector(count($leads)===count($registry)-1,'dedupe, age, future and foreign-domain rejection through real parser');
+    expect_collector(!$health['ntsb-press']['ok']&&$health['ntsb-press']['failure_streak']===1,'source outage isolated');
+    $requests=0;
+    add_option('fvn_lead_lock_v2',time(),'','no');
+    fvn_collect();
+    expect_collector($requests===0,'overlapping collector blocked');
+    delete_option('fvn_lead_lock_v2');
+    fvn_collect();
+    expect_collector(count((array)get_option('fvn_source_leads'))===count($leads),'repeated collection remains idempotent');
+    expect_collector(((array)get_option('fvn_source_health'))['ntsb-press']['failure_streak']===1,'failed endpoint backoff preserves health');
+} else {
+    $ok=count(array_filter($health,function($h){return !empty($h['ok']);}));
+    echo 'WORDPRESS_COLLECTOR_LIVE '.wp_json_encode(['captured'=>$captures,'parsed'=>$ok,'unique_recent_leads'=>count($leads),'requests'=>$requests,'by_source'=>array_map(function($h){return ['ok'=>$h['ok'],'accepted'=>$h['accepted']];},$health)])."\n";
+    if ($captures>0) expect_collector($ok>0,'at least one live response parsed by actual WordPress collector');
+    else echo "No response captures available; live replay inconclusive.\n";
+}
