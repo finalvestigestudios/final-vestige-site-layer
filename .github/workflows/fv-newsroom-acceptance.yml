@@ -30,4 +30,13 @@ jobs:
           php newsroom/tests/test_handoff.php
           node --test newsroom/v1/test_live.cjs
       - name: Disposable WordPress integration and live-response replay
+        env:
+          FVN_RELEASE_DIR: ${{ runner.temp }}/fv-newsroom-release
         run: bash newsroom/tests/run_wp_fixture.sh
+      - name: Store exact tested standalone release candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fv-newsroom-release-candidate
+          path: ${{ runner.temp }}/fv-newsroom-release/
+          if-no-files-found: error
+          retention-days: 14
