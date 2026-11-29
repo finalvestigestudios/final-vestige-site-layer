@@ -46,7 +46,7 @@ add_action('deleted_term_relationships','fvn_term_removed',100,3);
 // Secondary protection: omit invalid news from front-end WP_Query results.
 // Not a substitute for cache purge, REST and third-party sitemap audits.
 function fvn_filter_public_posts($posts,$query) {
-    if (is_admin()||(defined('WP_CLI')&&WP_CLI)||$query->get('suppress_filters')||$query->get('post_status')==='draft'||$query->is_preview()) return $posts;
+    if (is_admin()||(defined('WP_CLI')&&WP_CLI)||$query->get('suppress_filters')||!$query->is_main_query()||$query->is_preview()) return $posts;
     return array_values(array_filter($posts,function($p){
         return !($p instanceof WP_Post)||$p->post_type!=='fv_news'||fvn_public_eligible($p);
     }));
