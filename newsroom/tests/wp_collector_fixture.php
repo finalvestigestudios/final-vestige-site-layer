@@ -102,3 +102,36 @@ if ($mode==='synthetic') {
     if ($captures>0) expect_collector($ok>0,'at least one live response parsed by actual WordPress collector');
     else echo "No response captures available; live replay inconclusive.\n";
 }
+
+if ($mode==='synthetic') {
+    $base='https://news.mit.edu/fvn-fixture-redirect';
+    expect_collector(fvn_feed_redirect('/rss/research',$base,'mit.edu')==='https://news.mit.edu/rss/research','relative publisher redirect accepted');
+    expect_collector(fvn_feed_redirect('https://other.mit.edu/rss',$base,'mit.edu')==='https://other.mit.edu/rss','same-publisher HTTPS redirect accepted');
+    foreach (['https://mit.edu.example.invalid/rss','https://example.invalid/rss','http://news.mit.edu/rss','https://user:pass@news.mit.edu/rss','https://news.mit.edu:444/rss'] as $bad)
+        expect_collector(fvn_feed_redirect($bad,$base,'mit.edu')==='','unsafe redirect refused: '.$bad);
+    $seen=[];
+    $scenario='same';
+    $redirect_fixture=function($pre,$args,$url) use (&$seen,&$scenario,$base) {
+        $seen[]=$url;
+        if ($url===$base) {
+            $target=$scenario==='same'?'/fvn-fixture-final':($scenario==='loop'?$base:'https://example.invalid/rss');
+            return ['headers'=>['location'=>$target],'body'=>'','response'=>['code'=>302,'message'=>'Found'],'cookies'=>[],'filename'=>null];
+        }
+        if ($url==='https://news.mit.edu/fvn-fixture-final') {
+            $body='<?xml version="1.0"?><rss version="2.0"><channel><title>Fixture redirect</title><link>https://news.mit.edu/</link><description>Fixture</description><item><title>Fresh fixture</title><link>https://news.mit.edu/test</link><pubDate>'.gmdate(DATE_RSS).'</pubDate></item></channel></rss>';
+            return ['headers'=>['content-type'=>'application/rss+xml'],'body'=>$body,'response'=>['code'=>200,'message'=>'OK'],'cookies'=>[],'filename'=>null];
+        }
+        return new WP_Error('fixture_refused','External request blocked');
+    };
+    add_filter('pre_http_request',$redirect_fixture,1000,3);
+    $source=['url'=>$base,'domain'=>'mit.edu'];
+    $result=fvn_fetch_source($source);
+    expect_collector(isset($result['feed'])&&count($seen)===2,'bounded redirect followed and resulting RSS parsed');
+    $seen=[];$scenario='foreign';
+    $result=fvn_fetch_source($source);
+    expect_collector(!isset($result['feed'])&&count($seen)===1,'cross-publisher redirect never requested');
+    $seen=[];$scenario='loop';
+    $result=fvn_fetch_source($source);
+    expect_collector(!isset($result['feed'])&&count($seen)===1,'redirect loop blocked before repeated request');
+    remove_filter('pre_http_request',$redirect_fixture,1000);
+}
