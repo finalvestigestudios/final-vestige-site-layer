@@ -35,7 +35,7 @@ done
 docker exec "$wp" test -f /var/www/html/wp-config.php
 docker exec "$wp" mkdir -p /var/www/html/wp-content/plugins/fv-newsroom
 # Allowlisted deployable files only. Never install tests or review documents.
-for name in fv-newsroom.php sources.php review.php seo.php live.php editorial.php portal.php handoff.php archive.php live.js news.css; do
+for name in fv-newsroom.php sources.php review.php seo.php live.php editorial.php portal.php handoff.php public-guard.php archive.php live.js news.css; do
   docker cp "newsroom/v1/$name" "$wp:/var/www/html/wp-content/plugins/fv-newsroom/$name"
 done
 docker cp newsroom/tests/wp_fixture.php "$wp:/tmp/fvn_fixture.php"
