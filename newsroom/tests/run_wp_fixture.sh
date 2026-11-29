@@ -67,3 +67,7 @@ fi
 docker cp newsroom/tests/wp_editorial_fixture.php "$wp:/tmp/fvn_editorial.php"
 docker exec -e FVN_DISPOSABLE_FIXTURE=1 "$wp" php /tmp/fvn_editorial.php disabled
 docker exec -e FVN_DISPOSABLE_FIXTURE=1 -e FVN_FIXTURE_EDITORIAL=1 "$wp" php /tmp/fvn_editorial.php enabled
+
+# Rotation fixture uses synthetic approved stories only, never production posts.
+docker cp newsroom/tests/wp_rotation_fixture.php "$wp:/tmp/fvn_rotation.php"
+docker exec -e FVN_DISPOSABLE_FIXTURE=1 -e FVN_FIXTURE_PUBLISH=1 "$wp" php /tmp/fvn_rotation.php
