@@ -2,7 +2,7 @@
 /**
  * Plugin Name: FV Newsroom (review candidate)
  * Description: Dedicated, evidence-first news archive and private source lead queue. Independent candidate; not loaded by Site Layer.
- * Version: 0.6.0
+ * Version: 0.7.0
  */
 if (!defined('ABSPATH')) { exit; }
 require_once __DIR__.'/sources.php';
@@ -14,6 +14,8 @@ require_once __DIR__.'/portal.php';
 require_once __DIR__.'/handoff.php';
 require_once __DIR__.'/public-guard.php';
 require_once __DIR__.'/conversion.php';
+require_once __DIR__.'/promote.php';
+require_once __DIR__.'/media.php';
 
 function fvn_desks() {
     return [
@@ -86,6 +88,7 @@ function fvn_box_render($post) {
     if ($post->post_status==='draft'&&get_post_meta($post->ID,'_fvn_lead_key',true)) {
         echo '<p><a href="'.esc_url(fvn_handoff_url($post->ID)).'">Import private editorial response</a></p>';
     }
+    if (fvn_media_draft($post->ID)&&!get_post_thumbnail_id($post->ID)) echo '<p><a href="'.esc_url(fvn_media_url($post->ID)).'">Prepare and attach a cleared image</a></p>';
     echo '<p>Review status: '.(fvn_ready($post->ID)?'Saved snapshot approved':'Not approved / changes require review').'</p>';
     if (current_user_can('publish_posts') && $post->ID && $post->post_status==='draft') {
         echo '<p><a href="'.esc_url(fvn_review_url($post->ID)).'">Review saved draft separately</a></p>';
