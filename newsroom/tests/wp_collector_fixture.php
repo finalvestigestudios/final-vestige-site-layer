@@ -13,7 +13,7 @@ function expect_collector($condition,$label) {
     if (!$condition) throw new RuntimeException('FAIL '.$label);
     echo "PASS ".$label."\n";
 }
-$registry=fvn_source_registry();
+$registry=fvn_active_sources(fvn_source_registry());
 $by_url=[];
 $captures=0;
 foreach ($registry as $key=>$src) {
@@ -32,7 +32,7 @@ add_filter('pre_http_request',function($pre,$args,$url) use ($mode,$by_url,&$req
         if (!is_file($file)||filesize($file)>2000000) return new WP_Error('fixture_unavailable','No validated response capture');
         $body=file_get_contents($file);
     } else {
-        if ($key==='ntsb-press') return new WP_Error('fixture_failure','Synthetic outage');
+        if ($key==='ntsb-press') return ['headers'=>['retry-after'=>'7200'],'body'=>'','response'=>['code'=>429,'message'=>'Too Many Requests'],'cookies'=>[],'filename'=>null];
         $base='https://'.$src['domain'].'/fvn-fixture/'.$key;
         $item=function($title,$url,$date) {
             return '<item><title>'.esc_html($title).'</title><link>'.esc_html($url).'</link><guid>'.esc_html($url).'</guid><pubDate>'.gmdate(DATE_RSS,$date).'</pubDate><description>PRIVATE-RAW-FIXTURE-BODY</description></item>';
@@ -50,14 +50,34 @@ add_filter('pre_http_request',function($pre,$args,$url) use ($mode,$by_url,&$req
 },99,3);
 delete_option('fvn_source_leads');
 delete_option('fvn_source_health');
+delete_option('fvn_publisher_health');
 delete_option('fvn_lead_lock_v2');
 $before=wp_count_posts('fv_news');
 fvn_collect();
+$first_requests=$requests;
+expect_collector($first_requests===7,'one actual HTTP request per publisher in first pass');
+$requests=0;
+fvn_collect();
+expect_collector($requests===0,'publisher cooldown blocks immediate repeat');
+if ($mode==='synthetic') {
+    $state=(array)get_option('fvn_publisher_health',[]);
+    expect_collector($state['ntsb.gov']['http_status']===429&&$state['ntsb.gov']['next_allowed']>=time()+7190,'429 Retry-After stored across publisher');
+}
+// Advance only fixture's persisted publisher cooldowns; source freshness remains real.
+for ($i=0;$i<count($registry);$i++) {
+    if (count((array)get_option('fvn_source_health',[]))===count($registry)) break;
+    $state=(array)get_option('fvn_publisher_health',[]);
+    foreach ($state as &$publisher) $publisher['next_allowed']=time()-1;
+    unset($publisher);
+    update_option('fvn_publisher_health',$state,false);
+    fvn_collect();
+}
 $leads=(array)get_option('fvn_source_leads',[]);
 $health=(array)get_option('fvn_source_health',[]);
 $after=wp_count_posts('fv_news');
 expect_collector(!get_option('fvn_lead_lock_v2'),'collector releases lock after run');
-expect_collector(count($health)===count($registry),'collector records health for every endpoint');
+expect_collector(count($health)===count($registry),'collector records health for every active endpoint');
+expect_collector(!isset($health['nasa-photojournal'],$health['nasa-earth-photos']),'quarantined feeds not requested');
 expect_collector((array)$before===(array)$after,'collector creates no posts');
 expect_collector(count($leads)<=150,'bounded private lead queue');
 foreach ($leads as $key=>$lead) {
@@ -67,7 +87,7 @@ foreach ($leads as $key=>$lead) {
 expect_collector(strpos(wp_json_encode($leads),'PRIVATE-RAW-FIXTURE-BODY')===false,'collector does not store source body');
 if ($mode==='synthetic') {
     expect_collector(count($leads)===count($registry)-1,'dedupe, age, future and foreign-domain rejection through real parser');
-    expect_collector(!$health['ntsb-press']['ok']&&$health['ntsb-press']['failure_streak']===1,'source outage isolated');
+    expect_collector(!$health['ntsb-press']['ok']&&$health['ntsb-press']['failure_streak']===1,'source 429 isolated');
     $requests=0;
     add_option('fvn_lead_lock_v2',time(),'','no');
     fvn_collect();
