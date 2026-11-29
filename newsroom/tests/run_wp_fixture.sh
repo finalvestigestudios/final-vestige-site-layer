@@ -13,10 +13,13 @@ cleanup() {
   rm -rf -- "$capture_dir"
 }
 trap cleanup EXIT
+# Build and install the exact package from the reviewed tree, not arbitrary repo files.
+release_dir="${FVN_RELEASE_DIR:-$capture_dir/release}"
+python3 newsroom/tests/package_release.py --out "$release_dir" --extract-to "$capture_dir/install"
 # Runner downloads only allowlisted feed responses. WordPress network remains internal.
 python3 newsroom/tests/probe_feeds.py --capture-dir "$capture_dir"
 docker pull mariadb:11.4
-docker pull wordpress:php8.3-apache
+docker pull wordpress:php8.4-apache
 docker network create --internal "$network"
 docker run -d --name "$db" --network "$network" --network-alias fvn-db \
   -e MARIADB_DATABASE=fvn_fixture -e MARIADB_USER=fixture \
@@ -31,17 +34,15 @@ docker run -d --name "$wp" --network "$network" \
   -e WORDPRESS_DB_HOST=fvn-db -e WORDPRESS_DB_NAME=fvn_fixture \
   -e WORDPRESS_DB_USER=fixture -e WORDPRESS_DB_PASSWORD=fixture-only \
   -e 'WORDPRESS_CONFIG_EXTRA=define("FV_NEWS_PUBLICATION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("FV_NEWS_CONVERSION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("FV_NEWS_DISCOVERY_ENABLED",getenv("FVN_FIXTURE_DISCOVERY")==="1");define("FV_NEWS_PROMOTION_ENABLED",getenv("FVN_FIXTURE_EDITORIAL")==="1");define("FV_NEWS_MEDIA_ENABLED",getenv("FVN_FIXTURE_EDITORIAL")==="1");define("DISABLE_WP_CRON",true);' \
-  wordpress:php8.3-apache >/dev/null
+  wordpress:php8.4-apache >/dev/null
 for i in $(seq 1 60); do
   if docker exec "$wp" test -f /var/www/html/wp-config.php; then break; fi
   sleep 2
 done
 docker exec "$wp" test -f /var/www/html/wp-config.php
 docker exec "$wp" mkdir -p /var/www/html/wp-content/plugins/fv-newsroom
-# Allowlisted deployable files only. Never install tests or review documents.
-for name in fv-newsroom.php sources.php review.php seo.php live.php editorial.php portal.php handoff.php public-guard.php conversion.php promote.php media.php archive.php live.js news.css; do
-  docker cp "newsroom/v1/$name" "$wp:/var/www/html/wp-content/plugins/fv-newsroom/$name"
-done
+# Install only the verified ZIP contents, no test or documentation files.
+docker cp "$capture_dir/install/fv-newsroom/." "$wp:/var/www/html/wp-content/plugins/fv-newsroom/"
 docker cp newsroom/tests/wp_fixture.php "$wp:/tmp/fvn_fixture.php"
 docker exec "$wp" php -l /tmp/fvn_fixture.php
 docker exec -e FVN_DISPOSABLE_FIXTURE=1 "$wp" php /tmp/fvn_fixture.php install
