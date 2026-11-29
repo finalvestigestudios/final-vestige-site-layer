@@ -2,7 +2,7 @@
 /**
  * Plugin Name: FV Newsroom (review candidate)
  * Description: Dedicated, evidence-first news archive and private source lead queue. Independent candidate; not loaded by Site Layer.
- * Version: 0.7.0
+ * Version: 0.8.0
  */
 if (!defined('ABSPATH')) { exit; }
 require_once __DIR__.'/sources.php';
@@ -16,6 +16,8 @@ require_once __DIR__.'/public-guard.php';
 require_once __DIR__.'/conversion.php';
 require_once __DIR__.'/promote.php';
 require_once __DIR__.'/media.php';
+require_once __DIR__.'/pacing.php';
+require_once __DIR__.'/feed-fetch.php';
 
 function fvn_desks() {
     return [
@@ -193,10 +195,7 @@ function fvn_collect() {
     // Atomic option insert rather than a non-atomic transient check/set.
     // A killed worker leaves an intentional fail-closed lock for operator review.
     if (!fvn_enabled()||!add_option('fvn_lead_lock_v2',time(),'','no')) return;
-    $cache=function(){return 300;};
     try {
-        require_once ABSPATH.WPINC.'/feed.php';
-        add_filter('wp_feed_cache_transient_lifetime',$cache);
         $stored=get_option('fvn_source_leads',[]);
         $leads=[];
         foreach ((array)$stored as $lead) {
@@ -205,16 +204,26 @@ function fvn_collect() {
             if ($key) $leads[$key]=$lead;
         }
         $health=(array)get_option('fvn_source_health',[]);
-        foreach (fvn_sources() as $key=>$source) {
+        $publishers=(array)get_option('fvn_publisher_health',[]);
+        $plan=fvn_source_plan(fvn_sources(),$health,$publishers,time());
+        foreach ($plan as $key=>$source) {
             $previous=$health[$key]??[];
             $now=time();
-            // Back off a repeatedly unavailable endpoint up to one hour.
-            if (!empty($previous['failure_streak'])&&$now-(int)($previous['checked']??0)<min(3600,300*2**min(4,(int)$previous['failure_streak']))) continue;
-            $feed=fetch_feed($source['url']);
-            if (is_wp_error($feed)) {
+            $domain=$source['domain'];
+            // Persist a cooldown before I/O so a stopped worker cannot immediately retry.
+            $publishers[$domain]=fvn_publisher_record($domain,$now,0);
+            update_option('fvn_publisher_health',$publishers,false);
+            $result=fvn_fetch_source($source);
+            $status=(int)$result['status'];
+            $publishers[$domain]=fvn_publisher_record($domain,time(),$status,$result['retry']??'');
+            update_option('fvn_publisher_health',$publishers,false);
+            if (!isset($result['feed'])) {
                 $health[$key]=fvn_source_health_record($previous,false,$now);
+                $health[$key]['http_status']=$status;
+                update_option('fvn_source_health',$health,false);
                 continue;
             }
+            $feed=$result['feed'];
             $accepted=0;
             foreach ($feed->get_items(0,20) as $item) {
                 $url=esc_url_raw($item->get_permalink(),['https']);
@@ -229,13 +238,13 @@ function fvn_collect() {
                 $accepted++;
             }
             $health[$key]=fvn_source_health_record($previous,true,$now,$accepted);
+            $health[$key]['http_status']=$status;
         }
         $leads=array_filter($leads,function($l){return ($l['published']??0)>=time()-7*DAY_IN_SECONDS;});
         uasort($leads,function($a,$b){return $b['published']<=>$a['published'];});
         update_option('fvn_source_leads',array_slice($leads,0,150,true),false);
         update_option('fvn_source_health',$health,false);
     } finally {
-        remove_filter('wp_feed_cache_transient_lifetime',$cache);
         delete_option('fvn_lead_lock_v2');
     }
 }
@@ -252,6 +261,13 @@ function fvn_admin() {
     foreach ((array)get_option('fvn_source_health',[]) as $k=>$h) {
         printf('<p>%s: %s — checked %s UTC · consecutive errors %d · new leads %d</p>',esc_html($k),!empty($h['ok'])?'Feed read':'Feed error',esc_html(gmdate('Y-m-d H:i',(int)$h['checked'])),(int)($h['failure_streak']??0),(int)($h['accepted']??0));
     }
+    echo '<h2>Publisher pacing</h2><ul>';
+    foreach ((array)get_option('fvn_publisher_health',[]) as $domain=>$state) {
+        printf('<li>%s: next eligible request %s UTC; last HTTP status %d</li>',esc_html($domain),esc_html(gmdate('Y-m-d H:i',(int)($state['next_allowed']??0))),(int)($state['http_status']??0));
+    }
+    echo '</ul><h2>Quarantined feeds</h2><ul>';
+    foreach (fvn_quarantined_sources() as $key=>$reason) printf('<li>%s: %s</li>',esc_html($key),esc_html($reason));
+    echo '</ul>';
     fvn_render_ranked_queue(get_option('fvn_source_leads',[]));
     fvn_render_watchlist();
     echo '</div>';
