@@ -28,9 +28,7 @@ def valid_url(url, domains=ALLOWED):
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
     max_redirections = 3
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if True:
-            raise ValueError("redirect refused")
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        raise ValueError("redirect refused")
 
 def local(tag):
     return tag.rsplit("}", 1)[-1].lower()
