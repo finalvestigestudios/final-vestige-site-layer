@@ -29,8 +29,5 @@ jobs:
           php newsroom/v1/test_sources.php
           php newsroom/tests/test_handoff.php
           node --test newsroom/v1/test_live.cjs
-      - name: Disposable WordPress integration
+      - name: Disposable WordPress integration and live-response replay
         run: bash newsroom/tests/run_wp_fixture.sh
-
-      - name: Live source health (read-only diagnostic)
-        run: python3 newsroom/tests/probe_feeds.py
