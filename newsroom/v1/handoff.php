@@ -55,7 +55,9 @@ function fvn_handoff_screen() {
     printf('<input type="hidden" name="action" value="fvn_handoff"><input type="hidden" name="story" value="%d">',$id);
     echo '<label for="fvn_response">Editorial response JSON</label><textarea id="fvn_response" name="response" rows="18" class="large-text code" required></textarea>';
     submit_button('Save private research candidate');
-    echo '</form></div>';
+    echo '</form>';
+    fvn_promotion_form($id);
+    echo '</div>';
 }
 function fvn_handoff_save() {
     $id=isset($_POST['story'])?absint($_POST['story']):0;
