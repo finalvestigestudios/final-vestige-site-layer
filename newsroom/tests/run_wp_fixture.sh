@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Disposable containers, no site credentials or host mounts. Pull images before creating isolated network.
+cd "$(dirname "$0")/../.."
+suffix="fvn-fixture-$$"
+network="$suffix-net"
+db="$suffix-db"
+wp="$suffix-wp"
+cleanup() {
+  docker rm -f -v "$wp" "$db" >/dev/null 2>&1 || true
+  docker network rm "$network" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+docker pull mariadb:11.4
+docker pull wordpress:php8.3-apache
+docker network create --internal "$network"
+docker run -d --name "$db" --network "$network" --network-alias fvn-db \
+  -e MARIADB_DATABASE=fvn_fixture -e MARIADB_USER=fixture \
+  -e MARIADB_PASSWORD=fixture-only -e MARIADB_ROOT_PASSWORD=fixture-root \
+  mariadb:11.4 >/dev/null
+for i in $(seq 1 60); do
+  if docker exec "$db" mariadb -ufixture -pfixture-only fvn_fixture -e 'SELECT 1' >/dev/null 2>&1; then break; fi
+  sleep 2
+done
+docker exec "$db" mariadb -ufixture -pfixture-only fvn_fixture -e 'SELECT 1'
+docker run -d --name "$wp" --network "$network" \
+  -e WORDPRESS_DB_HOST=fvn-db -e WORDPRESS_DB_NAME=fvn_fixture \
+  -e WORDPRESS_DB_USER=fixture -e WORDPRESS_DB_PASSWORD=fixture-only \
+  -e 'WORDPRESS_CONFIG_EXTRA=define("FV_NEWS_PUBLICATION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("DISABLE_WP_CRON",true);' \
+  wordpress:php8.3-apache >/dev/null
+for i in $(seq 1 60); do
+  if docker exec "$wp" test -f /var/www/html/wp-config.php; then break; fi
+  sleep 2
+done
+docker exec "$wp" test -f /var/www/html/wp-config.php
+docker exec "$wp" mkdir -p /var/www/html/wp-content/plugins/fv-newsroom
+# Allowlisted deployable files only. Never install tests or review documents.
+for name in fv-newsroom.php sources.php review.php seo.php live.php editorial.php portal.php handoff.php archive.php live.js news.css; do
+  docker cp "newsroom/v1/$name" "$wp:/var/www/html/wp-content/plugins/fv-newsroom/$name"
+done
+docker cp newsroom/tests/wp_fixture.php "$wp:/tmp/fvn_fixture.php"
+docker exec "$wp" php -l /tmp/fvn_fixture.php
+docker exec -e FVN_DISPOSABLE_FIXTURE=1 "$wp" php /tmp/fvn_fixture.php install
+docker exec -e FVN_DISPOSABLE_FIXTURE=1 "$wp" php /tmp/fvn_fixture.php disabled
+docker exec -e FVN_DISPOSABLE_FIXTURE=1 -e FVN_FIXTURE_PUBLISH=1 "$wp" php /tmp/fvn_fixture.php enabled
