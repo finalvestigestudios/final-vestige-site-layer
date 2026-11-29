@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only feed diagnostics. No article text, images, credentials or WP writes."""
 import concurrent.futures as cf
+import argparse
 import datetime as dt
 import email.utils
 import json
@@ -13,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_BYTES = 2_000_000
-ALLOWED = ("nasa.gov", "noaa.gov", "mit.edu", "usgs.gov", "ntsb.gov")
+ALLOWED = ("nasa.gov", "noaa.gov", "mit.edu", "usgs.gov", "ntsb.gov", "nsf.gov", "loc.gov")
 
 def valid_url(url, domains=ALLOWED):
     try:
@@ -72,7 +73,7 @@ def inspect(raw, domain, now):
                 recent += 1
     return {"parsed":True,"sampled":len(entries),"dated":dated,"source_domain_links":approved_links,"recent_candidates":recent}
 
-def probe(pair):
+def probe(pair, capture_dir=None):
     key, src = pair
     record = {"id":key,"checked_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
     try:
@@ -89,6 +90,10 @@ def probe(pair):
         if len(raw) > MAX_BYTES:
             raise ValueError("response exceeded size budget")
         record.update(inspect(raw,src["domain"],dt.datetime.now(dt.timezone.utc)))
+        if capture_dir is not None:
+            if not key.replace("-","").isalnum():
+                raise ValueError("invalid source ID")
+            (capture_dir / (key+".xml")).write_bytes(raw)
     except urllib.error.HTTPError as ex:
         record.update(http_status=ex.code,parsed=False,error="HTTPError")
     except Exception as ex:
@@ -96,10 +101,15 @@ def probe(pair):
     return record
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--capture-dir', type=Path, default=None)
+    opts = parser.parse_args()
+    if opts.capture_dir is not None:
+        opts.capture_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     # Read the actual committed registry, not a duplicated list of endpoint strings.
     registry = json.loads(subprocess.check_output(["php","-r","define('ABSPATH',1); require 'newsroom/v1/sources.php'; echo json_encode(fvn_source_registry());"],cwd=ROOT,text=True))
     with cf.ThreadPoolExecutor(max_workers=4) as pool:
-        rows = list(pool.map(probe,registry.items()))
+        rows = list(pool.map(lambda pair: probe(pair, opts.capture_dir),registry.items()))
     for row in rows:
         print("FEED_HEALTH "+json.dumps(row,sort_keys=True),flush=True)
     print("FEED_SUMMARY "+json.dumps({"tested":len(rows),"parsed":sum(r["parsed"] for r in rows),"recent_candidates":sum(r.get("recent_candidates",0) for r in rows)}))
