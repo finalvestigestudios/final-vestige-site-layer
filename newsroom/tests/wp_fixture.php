@@ -35,6 +35,7 @@ if ($mode==='disabled') {
     fvn_expect(count(get_terms(['taxonomy'=>'fv_news_desk','hide_empty'=>false]))===8,'eight seeded desks');
     fvn_expect(!fvn_enabled()&&!fvn_publication_enabled()&&!fvn_schema_enabled()&&!fvn_sitemap_enabled()&&!fvn_live_enabled(),'all flags off by default');
     fvn_expect(!wp_next_scheduled('fvn_collect_leads'),'no scheduled collection');
+    fvn_expect(!fvn_conversion_enabled()&&fvn_dispatch_card()==='','conversion off by default');
     $id=wp_insert_post(['post_type'=>'fv_news','post_status'=>'publish','post_title'=>'Synthetic fixture story','post_content'=>'Synthetic claim for testing only.','post_author'=>$admin->ID],true);
     fvn_expect(!is_wp_error($id)&&$id>0,'fixture article inserted');
     fvn_expect(get_post_status($id)==='draft','unreviewed publication blocked');
@@ -77,6 +78,9 @@ if ($mode==='disabled') {
     fvn_expect($response->get_status()===404,'disabled revision endpoint returns 404');
 } else {
     fvn_expect(fvn_publication_enabled(),'test-only publication flag');
+    $card=fvn_dispatch_card();
+    fvn_expect(fvn_conversion_enabled()&&strpos($card,home_url('/dispatch/'))!==false,'existing Dispatch destination');
+    fvn_expect(strpos($card,'<form')===false&&strpos($card,'<script')===false,'conversion card has no new form or tracker');
     $id=(int)get_option('fvn_fixture_story_id');
     fvn_expect($id>0&&get_post_status($id)==='draft'&&fvn_ready($id),'approved fixture draft carried across processes');
     $result=wp_update_post(['ID'=>$id,'post_status'=>'publish'],true);
