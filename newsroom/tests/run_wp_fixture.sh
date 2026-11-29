@@ -26,7 +26,7 @@ docker exec "$db" mariadb -ufixture -pfixture-only fvn_fixture -e 'SELECT 1'
 docker run -d --name "$wp" --network "$network" \
   -e WORDPRESS_DB_HOST=fvn-db -e WORDPRESS_DB_NAME=fvn_fixture \
   -e WORDPRESS_DB_USER=fixture -e WORDPRESS_DB_PASSWORD=fixture-only \
-  -e 'WORDPRESS_CONFIG_EXTRA=define("FV_NEWS_PUBLICATION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("DISABLE_WP_CRON",true);' \
+  -e 'WORDPRESS_CONFIG_EXTRA=define("FV_NEWS_PUBLICATION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("FV_NEWS_CONVERSION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("DISABLE_WP_CRON",true);' \
   wordpress:php8.3-apache >/dev/null
 for i in $(seq 1 60); do
   if docker exec "$wp" test -f /var/www/html/wp-config.php; then break; fi
@@ -35,7 +35,7 @@ done
 docker exec "$wp" test -f /var/www/html/wp-config.php
 docker exec "$wp" mkdir -p /var/www/html/wp-content/plugins/fv-newsroom
 # Allowlisted deployable files only. Never install tests or review documents.
-for name in fv-newsroom.php sources.php review.php seo.php live.php editorial.php portal.php handoff.php public-guard.php archive.php live.js news.css; do
+for name in fv-newsroom.php sources.php review.php seo.php live.php editorial.php portal.php handoff.php public-guard.php conversion.php archive.php live.js news.css; do
   docker cp "newsroom/v1/$name" "$wp:/var/www/html/wp-content/plugins/fv-newsroom/$name"
 done
 docker cp newsroom/tests/wp_fixture.php "$wp:/tmp/fvn_fixture.php"
