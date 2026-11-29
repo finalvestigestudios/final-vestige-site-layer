@@ -2,7 +2,7 @@
 /**
  * Plugin Name: FV Newsroom (review candidate)
  * Description: Dedicated, evidence-first news archive and private source lead queue. Independent candidate; not loaded by Site Layer.
- * Version: 0.5.0
+ * Version: 0.6.0
  */
 if (!defined('ABSPATH')) { exit; }
 require_once __DIR__.'/sources.php';
@@ -13,6 +13,7 @@ require_once __DIR__.'/editorial.php';
 require_once __DIR__.'/portal.php';
 require_once __DIR__.'/handoff.php';
 require_once __DIR__.'/public-guard.php';
+require_once __DIR__.'/conversion.php';
 
 function fvn_desks() {
     return [
