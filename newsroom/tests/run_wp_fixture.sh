@@ -30,7 +30,7 @@ docker exec "$db" mariadb -ufixture -pfixture-only fvn_fixture -e 'SELECT 1'
 docker run -d --name "$wp" --network "$network" \
   -e WORDPRESS_DB_HOST=fvn-db -e WORDPRESS_DB_NAME=fvn_fixture \
   -e WORDPRESS_DB_USER=fixture -e WORDPRESS_DB_PASSWORD=fixture-only \
-  -e 'WORDPRESS_CONFIG_EXTRA=define("FV_NEWS_PUBLICATION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("FV_NEWS_CONVERSION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("FV_NEWS_DISCOVERY_ENABLED",getenv("FVN_FIXTURE_DISCOVERY")==="1");define("DISABLE_WP_CRON",true);' \
+  -e 'WORDPRESS_CONFIG_EXTRA=define("FV_NEWS_PUBLICATION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("FV_NEWS_CONVERSION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("FV_NEWS_DISCOVERY_ENABLED",getenv("FVN_FIXTURE_DISCOVERY")==="1");define("FV_NEWS_PROMOTION_ENABLED",getenv("FVN_FIXTURE_EDITORIAL")==="1");define("FV_NEWS_MEDIA_ENABLED",getenv("FVN_FIXTURE_EDITORIAL")==="1");define("DISABLE_WP_CRON",true);' \
   wordpress:php8.3-apache >/dev/null
 for i in $(seq 1 60); do
   if docker exec "$wp" test -f /var/www/html/wp-config.php; then break; fi
@@ -39,7 +39,7 @@ done
 docker exec "$wp" test -f /var/www/html/wp-config.php
 docker exec "$wp" mkdir -p /var/www/html/wp-content/plugins/fv-newsroom
 # Allowlisted deployable files only. Never install tests or review documents.
-for name in fv-newsroom.php sources.php review.php seo.php live.php editorial.php portal.php handoff.php public-guard.php conversion.php archive.php live.js news.css; do
+for name in fv-newsroom.php sources.php review.php seo.php live.php editorial.php portal.php handoff.php public-guard.php conversion.php promote.php media.php archive.php live.js news.css; do
   docker cp "newsroom/v1/$name" "$wp:/var/www/html/wp-content/plugins/fv-newsroom/$name"
 done
 docker cp newsroom/tests/wp_fixture.php "$wp:/tmp/fvn_fixture.php"
@@ -54,3 +54,15 @@ docker cp "$capture_dir/." "$wp:/tmp/fvn-captures/"
 docker cp newsroom/tests/wp_collector_fixture.php "$wp:/tmp/fvn_collector.php"
 docker exec -e FVN_DISPOSABLE_FIXTURE=1 -e FVN_FIXTURE_DISCOVERY=1 "$wp" php /tmp/fvn_collector.php captured
 docker exec -e FVN_DISPOSABLE_FIXTURE=1 -e FVN_FIXTURE_DISCOVERY=1 "$wp" php /tmp/fvn_collector.php synthetic
+
+# Exact, item-level USGS public-domain source asset, downloaded only to the disposable runner.
+# No redirects, credentials, or media publication. Failure leaves synthetic tests available.
+asset='https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/images/Tim_John_SamplingGas.jpeg'
+if curl --fail --silent --show-error --proto '=https' --max-time 25 --max-filesize 12582912 "$asset" -o "$capture_dir/fvn-usgs.jpg"; then
+  docker cp "$capture_dir/fvn-usgs.jpg" "$wp:/tmp/fvn-usgs.jpg"
+else
+  echo "USGS source file unavailable; real asset check inconclusive."
+fi
+docker cp newsroom/tests/wp_editorial_fixture.php "$wp:/tmp/fvn_editorial.php"
+docker exec -e FVN_DISPOSABLE_FIXTURE=1 "$wp" php /tmp/fvn_editorial.php disabled
+docker exec -e FVN_DISPOSABLE_FIXTURE=1 -e FVN_FIXTURE_EDITORIAL=1 "$wp" php /tmp/fvn_editorial.php enabled
