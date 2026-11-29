@@ -77,7 +77,7 @@ $health=(array)get_option('fvn_source_health',[]);
 $after=wp_count_posts('fv_news');
 expect_collector(!get_option('fvn_lead_lock_v2'),'collector releases lock after run');
 expect_collector(count($health)===count($registry),'collector records health for every active endpoint');
-expect_collector(!isset($health['nasa-photojournal'],$health['nasa-earth-photos']),'quarantined feeds not requested');
+expect_collector(!isset($health['nasa-photojournal'])&&!isset($health['nasa-earth-photos']),'quarantined feeds not requested');
 expect_collector((array)$before===(array)$after,'collector creates no posts');
 expect_collector(count($leads)<=150,'bounded private lead queue');
 foreach ($leads as $key=>$lead) {
