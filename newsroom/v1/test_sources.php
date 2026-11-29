@@ -6,8 +6,8 @@ function wp_parse_url($url) {return parse_url($url);}
 function fvn_https($url) {$p=parse_url($url);return is_array($p)&&($p['scheme']??'')==='https'&&!empty($p['host'])&&empty($p['user'])&&empty($p['pass']);}
 require __DIR__.'/sources.php';
 function check($condition,$name) {if (!$condition) throw new RuntimeException($name);echo "PASS $name\n";}
-check(count(fvn_source_registry())===8,'eight feed entries');
-check(count(array_unique(array_column(fvn_source_registry(),'url')))===8,'unique feed endpoints');
+check(count(fvn_source_registry())===25,'25 feed entries');
+check(count(array_unique(array_column(fvn_source_registry(),'url')))===25,'unique feed endpoints');
 check(count(fvn_manual_watch_registry())===5,'five manual watch pages');
 $desks=array_unique(array_merge(array_column(fvn_source_registry(),'desk'),array_column(fvn_manual_watch_registry(),'desk'))); sort($desks);
 check($desks===['archaeology','earth','engineering-failures','hidden-record','mind','mysteries','science-space','technology'],'all eight desks represented');
