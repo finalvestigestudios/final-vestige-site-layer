@@ -26,9 +26,14 @@ def valid_url(url, domains=ALLOWED):
         return False
 
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
-    max_redirections = 3
+    max_redirections = 2
+    max_repeats = 1
+    def __init__(self, domain):
+        self.domain = domain
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise ValueError("redirect refused")
+        if not valid_url(newurl, (self.domain,)):
+            raise ValueError("redirect outside publisher HTTPS boundary")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 def local(tag):
     return tag.rsplit("}", 1)[-1].lower()
@@ -79,7 +84,7 @@ def probe(pair, capture_dir=None):
         url = src["url"]
         if not valid_url(url,(src["domain"],)) or src["domain"] not in ALLOWED:
             raise ValueError("source not allowed")
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), SafeRedirect())
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), SafeRedirect(src["domain"]))
         req = urllib.request.Request(url,headers={"User-Agent":"FV-Newsroom-Feed-Health/1.0","Accept":"application/rss+xml, application/atom+xml, application/xml, text/xml"})
         with opener.open(req,timeout=12) as response:
             record["http_status"] = response.status
