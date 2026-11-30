@@ -64,6 +64,27 @@ $archive=rotation_main(['post_type'=>'fv_news','fvn_archive'=>'1']);
 check_rotation($current===[$fresh,$near],'latest page includes only current twelve-hour stories');
 check_rotation($archive===[$boundary,$old,$old2],'archive includes exact cutoff and all older stories');
 check_rotation(!array_intersect($current,$archive)&&count(array_merge($current,$archive))===5,'no gaps or overlap at boundary');
+
+check_rotation(rotation_main(['post_type'=>'fv_news','fvn_archive'=>'1','fvn_q'=>'older two'])===[$old2],'archive keyword search matches archived headline only');
+check_rotation(rotation_main(['post_type'=>'fv_news','fvn_archive'=>'1','fvn_q'=>'Rotation fresh'])===[],'archive search never includes current news');
+check_rotation(rotation_main(['post_type'=>'fv_news','fvn_archive'=>'1','fvn_desk'=>'earth'])===[$old2],'archive desk filter');
+$day=gmdate('Y-m-d',$now-48*3600);
+check_rotation(rotation_main(['post_type'=>'fv_news','fvn_archive'=>'1','fvn_from'=>$day,'fvn_to'=>$day])===[$old2],'inclusive UTC day filter');
+check_rotation(rotation_main(['post_type'=>'fv_news','fvn_archive'=>'1','fvn_sort'=>'oldest'])===[$old2,$old,$boundary],'oldest-first sorting');
+$matches=rotation_main(['post_type'=>'fv_news','fvn_archive'=>'1','fvn_q'=>'older','fvn_sort'=>'relevance']);
+sort($matches);$expected=[$old,$old2];sort($expected);
+check_rotation($matches===$expected,'relevance search returns matching older stories');
+$filters=fvn_archive_filter_values(new WP_Query(['fvn_q'=>['bad'],'fvn_desk'=>'invalid','fvn_from'=>'2026-02-30','fvn_sort'=>'invalid']));
+check_rotation($filters===['q'=>'','desk'=>'','from'=>'','to'=>'','sort'=>'newest'],'malformed filter values normalized');
+$next=fvn_archive_page_url(2,['q'=>'deep sea','desk'=>'earth','from'=>$day,'to'=>'','sort'=>'oldest']);
+check_rotation(str_contains($next,'/news-archive/page/2/')&&str_contains($next,'fvn_q=deep%20sea')&&str_contains($next,'fvn_desk=earth')&&str_contains($next,'fvn_sort=oldest'),'archive pagination URL preserves filters');
+$previous_uri=$_SERVER['REQUEST_URI'];
+$_SERVER['REQUEST_URI']='/news-archive/page/2/';
+$router=new WP();
+$router->parse_request();
+$_SERVER['REQUEST_URI']=$previous_uri;
+check_rotation(($router->query_vars['post_type']??'')==='fv_news'&&(string)($router->query_vars['fvn_archive']??'')==='1'&&(int)($router->query_vars['paged']??0)===2,'real WordPress request parser resolves archive page route');
+
 $desk=rotation_main(['fv_news_desk'=>'science-space']);
 check_rotation($desk===[$fresh,$near],'topic desk shows current window only');
 check_rotation(array_map(function($p){return (int)$p->ID;},fvn_portal_stories(12))===$current,'headline modules use same current window');
@@ -78,5 +99,15 @@ foreach ($ids as $id) {
 check_rotation(true,'all articles retain published status, original permalink, content and date');
 check_rotation(true,'older individual stories remain publicly accessible via REST');
 wp_set_current_user($admin->ID);
+
+$extra=[];
+for ($i=0;$i<13;$i++) $extra[]=story_at('Rotation pagination marker '.$i,$now-72*3600-$i,'earth',$base,$image,$admin->ID);
+wp_set_current_user(0);
+$page1=rotation_main(['post_type'=>'fv_news','fvn_archive'=>'1','fvn_q'=>'pagination marker','fvn_desk'=>'earth','paged'=>1]);
+$page2=rotation_main(['post_type'=>'fv_news','fvn_archive'=>'1','fvn_q'=>'pagination marker','fvn_desk'=>'earth','paged'=>2]);
+check_rotation(count($page1)===12&&count($page2)===1&&!array_intersect($page1,$page2)&&array_merge($page1,$page2)===$extra,'filtered archive pagination preserves every story without overlap');
+wp_set_current_user($admin->ID);
+foreach ($extra as $id) wp_delete_post($id,true);
+
 foreach ($ids as $id) wp_delete_post($id,true); // synthetic fixture cleanup only
 echo "ROTATION_FIXTURE_SUCCESS\n";
