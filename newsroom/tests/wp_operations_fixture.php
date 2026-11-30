@@ -1,0 +1,63 @@
+<?php
+if (PHP_SAPI!=='cli'||getenv('FVN_DISPOSABLE_FIXTURE')!=='1') exit(2);
+$_SERVER['HTTP_HOST']='fv-news.invalid';
+$_SERVER['REQUEST_URI']='/';
+require '/var/www/html/wp-load.php';
+if (DB_NAME!=='fvn_fixture'||DB_HOST!=='fvn-db'||fvn_publication_enabled()||fvn_enabled()) throw new RuntimeException('Not an isolated default-off fixture');
+add_filter('pre_wp_mail','__return_true');
+add_filter('pre_http_request',function(){return new WP_Error('fixture_offline','Blocked');},1);
+$admin=get_user_by('login','fixture_admin');wp_set_current_user($admin->ID);
+function op_check($ok,$label) {if (!$ok) throw new RuntimeException('FAIL '.$label);echo "PASS ".$label."\n";}
+$base=(int)get_option('fvn_fixture_story_id');
+$image=get_post_thumbnail_id($base);
+$id=wp_insert_post(['post_type'=>'fv_news','post_status'=>'draft','post_title'=>'Operational fixture news','post_content'=>'<p>Synthetic fixture content.</p>','post_excerpt'=>'Fixture summary','post_author'=>$admin->ID],true);
+if (is_wp_error($id)||!$id) throw new RuntimeException('Cannot create fixture news draft');
+wp_set_object_terms($id,'science-space','fv_news_desk');
+update_post_meta($id,'_thumbnail_id',$image);
+function op_submit($id,$packet) {
+    $request=new WP_REST_Request('POST','/wp/v2/fv_news/'.$id);
+    $request->set_param('meta',['_fvn_editorial_submission'=>wp_json_encode($packet)]);
+    $request->set_param('context','edit');
+    return rest_do_request($request);
+}
+function op_receipt($id) {return json_decode(get_post_meta($id,'_fvn_editorial_receipt',true),true);}
+$launch=['schema'=>'fv-news-editorial-action/1','action'=>'enable_runtime','confirm'=>'ENABLE_FV_NEWS_SIX_HOUR_EDITORIAL'];
+$bad=$launch;$bad['confirm']='wrong';
+$r=op_submit($id,$bad);
+op_check($r->get_status()===200&&op_receipt($id)['status']==='rejected'&&!fvn_operational_mode(),'invalid launch confirmation leaves runtime off');
+wp_set_current_user(0);
+$r=op_submit($id,$launch);
+op_check($r->get_status()>=400&&!fvn_operational_mode(),'anonymous launch denied');
+$editor=wp_insert_user(['user_login'=>'fixture_news_editor','user_pass'=>wp_generate_password(),'user_email'=>'news-editor@example.invalid','role'=>'editor']);
+wp_set_current_user($editor);$r=op_submit($id,$launch);
+op_check($r->get_status()>=400&&!fvn_operational_mode(),'non-admin editor cannot enable newsroom runtime');
+wp_set_current_user($admin->ID);$r=op_submit($id,$launch);
+$receipt=op_receipt($id);
+op_check($r->get_status()===200&&$receipt['status']==='runtime_enabled'&&fvn_enabled()&&fvn_publication_enabled(),'authorized explicit launch enables scoped runtime');
+op_check((bool)wp_next_scheduled('fvn_collect_leads')&&fvn_live_enabled()&&fvn_conversion_enabled()&&fvn_sitemap_enabled(),'launch schedules discovery and enables reader features');
+op_check(!fvn_schema_enabled(),'article schema stays independently disabled');
+op_check(!get_post_meta($id,'_fvn_editorial_submission',true),'launch submission consumed');
+$p=get_post($id);
+$e=[];
+foreach (array_diff_key(fvn_fields(),['reviewer'=>true]) as $key=>$label) $e[$key]=get_post_meta($base,'_fvn_'.$key,true);
+$packet=['schema'=>'fv-news-editorial-action/1','action'=>'approve','attest'=>'SOURCE_AND_IMAGE_REVIEW_COMPLETE','expected'=>['title'=>$p->post_title,'content'=>$p->post_content,'excerpt'=>$p->post_excerpt,'featured_media'=>(int)$image,'desk'=>'science-space'],'evidence'=>$e];
+$bad=$packet;$bad['expected']['title']='changed';
+$r=op_submit($id,$bad);
+op_check($r->get_status()===200&&op_receipt($id)['status']==='rejected'&&!fvn_ready($id),'changed text cannot receive approval');
+$bad=$packet;unset($bad['evidence']['image_credit']);$r=op_submit($id,$bad);
+op_check($r->get_status()===200&&op_receipt($id)['status']==='rejected'&&!fvn_ready($id),'missing image rights rejected');
+$bad=$packet;$bad['expected']['desk']='earth';$r=op_submit($id,$bad);
+op_check($r->get_status()===200&&op_receipt($id)['status']==='rejected'&&!fvn_ready($id),'different editorial desk rejected');
+$r=op_submit($id,$packet);
+op_check($r->get_status()===200&&op_receipt($id)['status']==='approved_draft'&&fvn_ready($id)&&get_post_status($id)==='draft','authorized exact draft approval, no auto-publication');
+op_check((int)get_post_meta($id,'_fvn_approved_by',true)===$admin->ID&&get_post_meta($id,'_jetpack_dont_email_post_to_subs',true)&&!get_post_meta($id,'jetpack_publicize_feature_enabled',true),'authenticated reviewer recorded; no newsletter or social blast');
+$receipt_request=new WP_REST_Request('GET','/wp/v2/fv_news/'.$id);$receipt_request->set_param('context','edit');$receipt_response=rest_do_request($receipt_request);
+op_check(str_contains(wp_json_encode($receipt_response->get_data()),'approved_draft'),'authorized editor can read receipt');
+$request=new WP_REST_Request('POST','/wp/v2/fv_news/'.$id);$request->set_param('status','publish');$r=rest_do_request($request);
+op_check($r->get_status()===200&&get_post_status($id)==='publish'&&fvn_public_eligible($id),'separate REST publish of approved draft succeeds');
+wp_set_current_user(0);$r=rest_do_request(new WP_REST_Request('GET','/wp/v2/fv_news/'.$id));$public=wp_json_encode($r->get_data());
+op_check($r->get_status()===200&&!str_contains($public,'_fvn_editorial_submission')&&!str_contains($public,'_fvn_editorial_receipt')&&!str_contains($public,'approved_draft'),'editorial packet and receipt absent from public REST');
+wp_set_current_user($admin->ID);$r=op_submit($id,$packet);
+op_check($r->get_status()>=400&&get_post_status($id)==='publish','published story cannot accept approval command');
+wp_delete_post($id,true);wp_delete_user($editor);delete_option('fvn_operational_mode');wp_clear_scheduled_hook('fvn_collect_leads');
+echo "OPERATIONS_FIXTURE_SUCCESS\n";
