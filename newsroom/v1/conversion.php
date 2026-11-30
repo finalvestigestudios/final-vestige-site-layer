@@ -2,7 +2,7 @@
 if (!defined('ABSPATH')) exit;
 
 function fvn_conversion_enabled() {
-    return defined('FV_NEWS_CONVERSION_ENABLED')&&FV_NEWS_CONVERSION_ENABLED===true;
+    return fvn_flag('FV_NEWS_CONVERSION_ENABLED');
 }
 // Existing consent/confirmation flow remains entirely on the Dispatch page.
 // No new forms, trackers, cookies, mailing list, commercial offers or send action.
