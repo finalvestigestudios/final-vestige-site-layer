@@ -3,7 +3,7 @@ if (!defined('ABSPATH')) exit;
 
 // Separate opt-in flags: avoid duplicate schema with the site's existing SEO stack.
 function fvn_sitemap_enabled() {
-    return defined('FV_NEWS_SITEMAP_ENABLED') && FV_NEWS_SITEMAP_ENABLED===true;
+    return fvn_flag('FV_NEWS_SITEMAP_ENABLED');
 }
 function fvn_schema_enabled() {
     return defined('FV_NEWS_SCHEMA_ENABLED') && FV_NEWS_SCHEMA_ENABLED===true;
