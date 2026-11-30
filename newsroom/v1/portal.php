@@ -27,25 +27,35 @@ function fvn_latest_strip() {
     foreach ($stories as $p) printf('<li><a href="%s">%s</a></li>',esc_url(get_permalink($p)),esc_html(get_the_title($p)));
     echo '</ul></section>';
 }
+function fvn_desk_jump_navigation() {
+    if (!is_post_type_archive('fv_news')||is_paged()||fvn_is_older_archive()) return;
+    echo '<nav class="fvn-topic-jumps" aria-label="Jump to news topics">';
+    foreach (fvn_desks() as $slug=>$label)
+        printf('<a href="#fvn-desk-%s">%s</a>',esc_attr($slug),esc_html($label));
+    echo '</nav>';
+}
 function fvn_desk_directory() {
     if (!is_post_type_archive('fv_news')||is_paged()||fvn_is_older_archive()) return;
-    $terms=get_terms(['taxonomy'=>'fv_news_desk','hide_empty'=>true]);
+    $terms=get_terms(['taxonomy'=>'fv_news_desk','hide_empty'=>false]);
     if (is_wp_error($terms)||!$terms) return;
-    $sections=[];
-    foreach ($terms as $term) {
-        $stories=fvn_portal_stories(2,$term->slug);
-        $link=get_term_link($term);
-        if ($stories&&!is_wp_error($link)) $sections[]=[$term,$link,$stories];
-    }
-    if (!$sections) return;
-    echo '<section class="fvn-desk-directory" aria-labelledby="fvn-desks-heading"><h2 id="fvn-desks-heading">Explore the news desks</h2><div class="fvn-desk-grid">';
-    foreach ($sections as [$term,$link,$stories]) {
-        echo '<section class="fvn-desk-section"><h3><a href="'.esc_url($link).'">'.esc_html($term->name).'</a></h3>';
+    $by_slug=[];
+    foreach ($terms as $term) $by_slug[$term->slug]=$term;
+    echo '<section class="fvn-desk-directory" aria-labelledby="fvn-desks-heading"><h2 id="fvn-desks-heading">News by topic</h2><div class="fvn-desk-grid">';
+    foreach (fvn_desks() as $slug=>$label) {
+        if (!isset($by_slug[$slug])) continue;
+        $link=get_term_link($by_slug[$slug]);
+        if (is_wp_error($link)) continue;
+        $stories=fvn_portal_stories(3,$slug);
+        $older=false;
+        if (!$stories) {$stories=fvn_portal_stories(2,$slug,'archive');$older=true;}
+        echo '<section class="fvn-desk-section" id="fvn-desk-'.esc_attr($slug).'"><h3><a href="'.esc_url($link).'">'.esc_html($label).'</a></h3>';
+        if ($older&&$stories) echo '<p class="fvn-desk-age">From the archive · earlier reporting</p>';
+        if (!$stories) echo '<p class="fvn-desk-age">No verified reports yet. Check back for this topic.</p>';
         foreach ($stories as $p) {
             $img=get_the_post_thumbnail($p,'medium_large',['loading'=>'lazy','decoding'=>'async']);
-            echo '<article class="fvn-desk-story">'.($img?'<div class="fvn-desk-photo">'.$img.'</div>':'').'<div><p class="fvn-kicker">'.esc_html(fvn_story_type_label($p->ID)).'</p><h4><a href="'.esc_url(get_permalink($p)).'">'.esc_html(get_the_title($p)).'</a></h4><time datetime="'.esc_attr(get_the_date(DATE_W3C,$p)).'">'.esc_html(get_the_date('M j, Y',$p)).'</time></div></article>';
+            echo '<article class="fvn-desk-story">'.($img?'<div class="fvn-desk-photo">'.$img.'</div>':'').'<div><p class="fvn-kicker">'.esc_html(fvn_story_type_label($p->ID)).'</p><h4><a href="'.esc_url(get_permalink($p)).'">'.esc_html(get_the_title($p)).'</a></h4><time datetime="'.esc_attr(get_the_date(DATE_W3C,$p)).'">'.esc_html(get_the_date('M j, Y · H:i T',$p)).'</time></div></article>';
         }
-        echo '<p><a href="'.esc_url($link).'">More from this desk</a></p></section>';
+        echo '<div class="fvn-topic-links"><a href="'.esc_url($link).'">Latest in this topic</a><a href="'.esc_url(fvn_archive_page_url(1,['desk'=>$slug])).'">Topic archive</a></div></section>';
     }
     echo '</div></section>';
 }
