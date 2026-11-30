@@ -2,7 +2,7 @@
 if (!defined('ABSPATH')) exit;
 
 function fvn_live_enabled() {
-    return defined('FV_NEWS_LIVE_REFRESH_ENABLED')&&FV_NEWS_LIVE_REFRESH_ENABLED===true&&fvn_publication_enabled();
+    return fvn_flag('FV_NEWS_LIVE_REFRESH_ENABLED')&&fvn_publication_enabled();
 }
 // No private leads, drafts, article body, author records or internal metrics leave this endpoint.
 function fvn_live_revision($desk='',$now=null) {
