@@ -52,7 +52,8 @@ function fvn_desk_directory() {
 
 function fvn_archive_fallback() {
     if (fvn_is_older_archive()||is_paged()) return;
-    $stories=fvn_portal_stories(3,'','archive');
+    $desk=fvn_live_desk();
+    $stories=fvn_portal_stories(3,$desk,'archive');
     if (!$stories) return;
     echo '<section class="fvn-desk-directory" aria-label="From the archive"><h2>From the archive</h2><p>Earlier reporting, clearly identified as such.</p><ul>';
     foreach ($stories as $p) printf('<li><a href="%s">%s</a> — <time datetime="%s">%s</time></li>',esc_url(get_permalink($p)),esc_html(get_the_title($p)),esc_attr(get_the_date(DATE_W3C,$p)),esc_html(get_the_date('M j, Y',$p)));
