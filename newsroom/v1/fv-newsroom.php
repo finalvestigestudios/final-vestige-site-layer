@@ -2,7 +2,7 @@
 /**
  * Plugin Name: FV Newsroom (review candidate)
  * Description: Dedicated, evidence-first news archive and private source lead queue. Independent candidate; not loaded by Site Layer.
- * Version: 0.11.0
+ * Version: 0.12.0
  */
 if (!defined('ABSPATH')) { exit; }
 require_once __DIR__.'/sources.php';
@@ -19,6 +19,7 @@ require_once __DIR__.'/media.php';
 require_once __DIR__.'/pacing.php';
 require_once __DIR__.'/feed-fetch.php';
 require_once __DIR__.'/rotation.php';
+require_once __DIR__.'/operations.php';
 
 function fvn_desks() {
     return [
@@ -157,7 +158,7 @@ function fvn_template($template) {
 add_filter('template_include','fvn_template');
 function fvn_assets() {
     if (is_post_type_archive('fv_news') || is_tax('fv_news_desk') || is_singular('fv_news')) {
-        wp_enqueue_style('fvn-news',plugins_url('news.css',__FILE__),[],'0.11.0');
+        wp_enqueue_style('fvn-news',plugins_url('news.css',__FILE__),[],'0.12.0');
     }
 }
 add_action('wp_enqueue_scripts','fvn_assets');
@@ -179,7 +180,7 @@ function fvn_sources() {
 }
 function fvn_schedule($s) { $s['fvn_five_minutes']=['interval'=>300,'display'=>'FV five minutes']; return $s; }
 add_filter('cron_schedules','fvn_schedule');
-function fvn_enabled() { return defined('FV_NEWS_DISCOVERY_ENABLED') && FV_NEWS_DISCOVERY_ENABLED===true; }
+function fvn_enabled() { return fvn_flag('FV_NEWS_DISCOVERY_ENABLED'); }
 function fvn_cron_setup() {
     if (fvn_enabled()) {
         if (!wp_next_scheduled('fvn_collect_leads')) wp_schedule_event(time()+60,'fvn_five_minutes','fvn_collect_leads');
