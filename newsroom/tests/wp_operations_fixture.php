@@ -59,5 +59,5 @@ wp_set_current_user(0);$r=rest_do_request(new WP_REST_Request('GET','/wp/v2/fv_n
 op_check($r->get_status()===200&&!str_contains($public,'_fvn_editorial_submission')&&!str_contains($public,'_fvn_editorial_receipt')&&!str_contains($public,'approved_draft'),'editorial packet and receipt absent from public REST');
 wp_set_current_user($admin->ID);$r=op_submit($id,$packet);
 op_check($r->get_status()>=400&&get_post_status($id)==='publish','published story cannot accept approval command');
-wp_delete_post($id,true);wp_delete_user($editor);delete_option('fvn_operational_mode');wp_clear_scheduled_hook('fvn_collect_leads');
+wp_delete_post($id,true);require_once ABSPATH.'wp-admin/includes/user.php';wp_delete_user($editor);delete_option('fvn_operational_mode');wp_clear_scheduled_hook('fvn_collect_leads');
 echo "OPERATIONS_FIXTURE_SUCCESS\n";
