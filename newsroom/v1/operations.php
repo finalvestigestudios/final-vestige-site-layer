@@ -62,6 +62,8 @@ function fvn_process_editorial_packet($id,$raw) {
     if (!add_option($lock,time(),'','no')) return fvn_packet_error('Review already running.');
     try {
         if (!fvn_editorial_authorized($id)) return fvn_packet_error('Draft status changed.');
+        $terms=wp_get_post_terms($id,'fv_news_desk',['fields'=>'slugs']);
+        if (is_wp_error($terms)||$terms!==[$desk]) return fvn_packet_error('Editorial desk changed before review.');
         $p=get_post($id);
         if ($expected['title']!==$p->post_title||$expected['content']!==$p->post_content||$expected['excerpt']!==$p->post_excerpt||
             $expected['featured_media']!==(int)get_post_thumbnail_id($id)) return fvn_packet_error('Draft changed before review.');
@@ -84,6 +86,7 @@ function fvn_rest_editorial_submission($post,$request,$creating) {
     $meta=$request->get_param('meta');
     if (!is_array($meta)||!array_key_exists('_fvn_editorial_submission',$meta)) return;
     $id=(int)$post->ID;
+    if (!fvn_editorial_authorized($id)) return;
     $raw=$meta['_fvn_editorial_submission'];
     // Only operate on the already saved draft; do not combine approval and publish.
     $result=fvn_process_editorial_packet($id,$raw);
