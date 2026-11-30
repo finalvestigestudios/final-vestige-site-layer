@@ -23,7 +23,7 @@ $terms=get_terms(['taxonomy'=>'fv_news_desk','hide_empty'=>false]);
         </nav>
     </header>
     <?php fvn_live_marker(); fvn_latest_strip(); fvn_archive_controls(); ?>
-    <?php if (!$older) fvn_desk_jump_navigation(); ?>
+    <?php if (!$older) { fvn_desk_jump_navigation(); fvn_desk_directory(); } ?>
     <div class="fvn-columns">
         <section aria-labelledby="fvn-latest">
             <div class="fvn-section-heading"><h2 id="fvn-latest"><?php echo $older?'Earlier reporting':'Latest '.fvn_rotation_hours().' hours'; ?></h2><span><?php echo $older?esc_html(['newest'=>'Newest first','oldest'=>'Oldest first','relevance'=>'Search relevance'][fvn_archive_filter_values($GLOBALS['wp_query'])['sort']]):'Newest first'; ?></span></div>
@@ -57,7 +57,6 @@ $terms=get_terms(['taxonomy'=>'fv_news_desk','hide_empty'=>false]);
             <div class="fvn-rail-box"><p class="fvn-kicker">HOW WE REPORT</p><h2>Evidence before speculation.</h2><p>We distinguish established facts, developing reports and unresolved questions.</p><a href="<?php echo esc_url(home_url('/editorial-standards/')); ?>">Our editorial standards</a></div>
         </aside>
     </div>
-    <?php fvn_desk_directory(); ?>
     <p class="fvn-archive-navigation"><?php echo $older?'<a href="'.esc_url(get_post_type_archive_link('fv_news')).'">Return to latest news</a>':fvn_archive_link(); ?></p>
 </main>
 <?php get_footer(); ?>
