@@ -15,7 +15,7 @@ function check_rotation($ok,$label) {
 }
 $now=fvn_rotation_now();
 $cutoff=fvn_rotation_cutoff($now);
-check_rotation($now-$cutoff===43200,'rotation window exactly 12 hours');
+check_rotation($now-$cutoff===21600&&fvn_rotation_hours()===6,'rotation window exactly six hours');
 check_rotation(str_ends_with(fvn_archive_url(),'/news-archive/'),'dedicated news archive URL');
 $rules=get_option('rewrite_rules',[]);
 check_rotation(($rules['^news-archive/?$']??'')==='index.php?post_type=fv_news&fvn_archive=1','archive route registered');
@@ -43,8 +43,8 @@ function story_at($title,$date,$desk,$base,$image,$admin) {
 }
 $fresh=story_at('Rotation fresh',$now-3600,'science-space',$base,$image,$admin->ID);
 $near=story_at('Rotation one second before expiry',$cutoff+1,'science-space',$base,$image,$admin->ID);
-$boundary=story_at('Rotation exactly twelve hours',$cutoff,'science-space',$base,$image,$admin->ID);
-$old=story_at('Rotation older',$now-13*3600,'science-space',$base,$image,$admin->ID);
+$boundary=story_at('Rotation exactly six hours',$cutoff,'science-space',$base,$image,$admin->ID);
+$old=story_at('Rotation older',$now-7*3600,'science-space',$base,$image,$admin->ID);
 $old2=story_at('Rotation older two',$now-48*3600,'earth',$base,$image,$admin->ID);
 $ids=[$fresh,$near,$boundary,$old,$old2];
 $snapshot=[];
@@ -61,7 +61,7 @@ function rotation_main($args) {
 }
 $current=rotation_main(['post_type'=>'fv_news']);
 $archive=rotation_main(['post_type'=>'fv_news','fvn_archive'=>'1']);
-check_rotation($current===[$fresh,$near],'latest page includes only current twelve-hour stories');
+check_rotation($current===[$fresh,$near],'latest page includes only current six-hour stories');
 check_rotation($archive===[$boundary,$old,$old2],'archive includes exact cutoff and all older stories');
 check_rotation(!array_intersect($current,$archive)&&count(array_merge($current,$archive))===5,'no gaps or overlap at boundary');
 
@@ -90,6 +90,14 @@ check_rotation($desk===[$fresh,$near],'topic desk shows current window only');
 check_rotation(array_map(function($p){return (int)$p->ID;},fvn_portal_stories(12))===$current,'headline modules use same current window');
 check_rotation(array_map(function($p){return (int)$p->ID;},fvn_portal_stories(12,'','archive'))===$archive,'fallback uses older archive only');
 check_rotation(fvn_live_revision('science-space',$now)!==fvn_live_revision('science-space',$now+1),'aging out changes live revision without publishing');
+$original=$GLOBALS['wp_the_query'];$original_query=$GLOBALS['wp_query'];
+$q=new WP_Query();$GLOBALS['wp_the_query']=$q;$GLOBALS['wp_query']=$q;
+$q->query(['post_type'=>'fv_news']);
+ob_start();fvn_desk_jump_navigation();fvn_desk_directory();$html=ob_get_clean();
+$GLOBALS['wp_the_query']=$original;$GLOBALS['wp_query']=$original_query;
+foreach (fvn_desks() as $slug=>$label) check_rotation(str_contains($html,'id="fvn-desk-'.$slug.'"')&&str_contains($html,'href="#fvn-desk-'.$slug.'"')&&str_contains($html,'fvn_desk='.$slug),'topic section and archive link: '.$slug);
+check_rotation(str_contains($html,'From the archive')&&str_contains($html,'Rotation older two'),'quiet topic shows accurately labeled archive story');
+check_rotation(str_contains($html,'No verified reports yet.'),'empty desks are not filled with fabricated news');
 foreach ($ids as $id) {
     $r=rest_do_request(new WP_REST_Request('GET','/wp/v2/fv_news/'.$id));
     if ($r->get_status()!==200) throw new RuntimeException('Archived article unavailable via REST');
