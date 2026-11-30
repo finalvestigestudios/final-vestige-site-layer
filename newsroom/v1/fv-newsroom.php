@@ -37,7 +37,7 @@ function fvn_register() {
     register_post_type('fv_news', [
         'label'=>'FV News', 'public'=>true, 'show_in_rest'=>true,
         'has_archive'=>'news', 'rewrite'=>['slug'=>'news','with_front'=>false],
-        'supports'=>['title','editor','excerpt','thumbnail','author','revisions'],
+        'supports'=>['title','editor','excerpt','thumbnail','author','revisions','custom-fields'],
         'menu_icon'=>'dashicons-media-document',
     ]);
     register_taxonomy('fv_news_desk', ['fv_news'], [
