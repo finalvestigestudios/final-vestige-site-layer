@@ -2,14 +2,15 @@
 if (!defined('ABSPATH')) exit;
 
 // A rolling presentation window, never a post lifecycle or deletion job.
-// UTC arithmetic makes the 12-hour boundary independent of daylight saving.
+// UTC arithmetic makes the six-hour boundary independent of daylight saving.
 function fvn_rotation_now() {
     static $now=null;
     if ($now===null) $now=time();
     return $now;
 }
+function fvn_rotation_hours() {return 6;}
 function fvn_rotation_cutoff($now=null) {
-    return (int)($now??fvn_rotation_now())-12*HOUR_IN_SECONDS;
+    return (int)($now??fvn_rotation_now())-fvn_rotation_hours()*HOUR_IN_SECONDS;
 }
 function fvn_rotation_date_query($mode='current',$now=null) {
     $now=(int)($now??fvn_rotation_now());
