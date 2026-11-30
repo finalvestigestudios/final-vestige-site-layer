@@ -82,7 +82,7 @@ function fvn_approve() {
 add_action('admin_post_fvn_approve','fvn_approve');
 
 function fvn_publication_enabled() {
-    return defined('FV_NEWS_PUBLICATION_ENABLED')&&FV_NEWS_PUBLICATION_ENABLED===true;
+    return fvn_flag('FV_NEWS_PUBLICATION_ENABLED');
 }
 function fvn_proposed_matches_saved($data,$id) {
     $p=get_post($id);
