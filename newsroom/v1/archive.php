@@ -22,10 +22,10 @@ $terms=get_terms(['taxonomy'=>'fv_news_desk','hide_empty'=>false]);
             } ?>
         </nav>
     </header>
-    <?php fvn_live_marker(); fvn_latest_strip(); ?>
+    <?php fvn_live_marker(); fvn_latest_strip(); fvn_archive_controls(); ?>
     <div class="fvn-columns">
         <section aria-labelledby="fvn-latest">
-            <div class="fvn-section-heading"><h2 id="fvn-latest"><?php echo $older?'Earlier reporting':'Latest 12 hours'; ?></h2><span>Newest first</span></div>
+            <div class="fvn-section-heading"><h2 id="fvn-latest"><?php echo $older?'Earlier reporting':'Latest 12 hours'; ?></h2><span><?php echo $older?esc_html(['newest'=>'Newest first','oldest'=>'Oldest first','relevance'=>'Search relevance'][fvn_archive_filter_values($GLOBALS['wp_query'])['sort']]):'Newest first'; ?></span></div>
             <div class="fvn-grid">
                 <?php $index=0; while (have_posts()) : the_post(); if (!fvn_public_eligible(get_the_ID())) continue; ?>
                     <article <?php post_class('fvn-card '.($index++===0 && !is_paged()?'fvn-lead':'')); ?>>
@@ -44,11 +44,11 @@ $terms=get_terms(['taxonomy'=>'fv_news_desk','hide_empty'=>false]);
                         </div>
                     </article>
                 <?php endwhile; if (!$index) : ?>
-                    <p class="fvn-empty"><?php echo $older?'No older reports are available yet.':'No verified reports in the latest 12-hour window. Earlier reporting remains available in the archive.'; ?></p>
+                    <p class="fvn-empty"><?php echo $older?'No earlier reports match these filters.':'No verified reports in the latest 12-hour window. Earlier reporting remains available in the archive.'; ?></p>
                 <?php endif; ?>
             </div>
             <?php if (!$index&&!$older) fvn_archive_fallback(); ?>
-            <?php the_posts_pagination(['mid_size'=>1,'prev_text'=>'Previous','next_text'=>'Next']); ?>
+            <?php fvn_archive_pagination(); ?>
         </section>
         <aside class="fvn-rail" aria-label="Explore Final Vestige">
             <?php echo fvn_dispatch_card(); ?>
