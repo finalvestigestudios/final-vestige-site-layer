@@ -13,7 +13,7 @@ SOURCE = ROOT / "newsroom" / "v1"
 FILES = (
     "archive.php", "conversion.php", "editorial.php", "feed-fetch.php",
     "fv-newsroom.php", "handoff.php", "live.js", "live.php", "media.php",
-    "news.css", "pacing.php", "portal.php", "promote.php", "public-guard.php",
+    "news.css", "operations.php", "pacing.php", "portal.php", "promote.php", "public-guard.php",
     "review.php", "rotation.php", "seo.php", "sources.php",
 )
 def sha(data):
