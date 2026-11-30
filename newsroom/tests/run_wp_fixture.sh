@@ -33,7 +33,7 @@ docker exec "$db" mariadb -ufixture -pfixture-only fvn_fixture -e 'SELECT 1'
 docker run -d --name "$wp" --network "$network" \
   -e WORDPRESS_DB_HOST=fvn-db -e WORDPRESS_DB_NAME=fvn_fixture \
   -e WORDPRESS_DB_USER=fixture -e WORDPRESS_DB_PASSWORD=fixture-only \
-  -e 'WORDPRESS_CONFIG_EXTRA=define("FV_NEWS_PUBLICATION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("FV_NEWS_CONVERSION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("FV_NEWS_DISCOVERY_ENABLED",getenv("FVN_FIXTURE_DISCOVERY")==="1");define("FV_NEWS_PROMOTION_ENABLED",getenv("FVN_FIXTURE_EDITORIAL")==="1");define("FV_NEWS_MEDIA_ENABLED",getenv("FVN_FIXTURE_EDITORIAL")==="1");define("DISABLE_WP_CRON",true);' \
+  -e 'WORDPRESS_CONFIG_EXTRA=if(getenv("FVN_FIXTURE_OPERATIONS")!=="1"){define("FV_NEWS_PUBLICATION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("FV_NEWS_CONVERSION_ENABLED",getenv("FVN_FIXTURE_PUBLISH")==="1");define("FV_NEWS_DISCOVERY_ENABLED",getenv("FVN_FIXTURE_DISCOVERY")==="1");}define("FV_NEWS_PROMOTION_ENABLED",getenv("FVN_FIXTURE_EDITORIAL")==="1");define("FV_NEWS_MEDIA_ENABLED",getenv("FVN_FIXTURE_EDITORIAL")==="1");define("DISABLE_WP_CRON",true);' \
   wordpress:php8.4-apache >/dev/null
 for i in $(seq 1 60); do
   if docker exec "$wp" test -f /var/www/html/wp-config.php; then break; fi
@@ -71,3 +71,7 @@ docker exec -e FVN_DISPOSABLE_FIXTURE=1 -e FVN_FIXTURE_EDITORIAL=1 "$wp" php /tm
 # Rotation fixture uses synthetic approved stories only, never production posts.
 docker cp newsroom/tests/wp_rotation_fixture.php "$wp:/tmp/fvn_rotation.php"
 docker exec -e FVN_DISPOSABLE_FIXTURE=1 -e FVN_FIXTURE_PUBLISH=1 "$wp" php /tmp/fvn_rotation.php
+
+# Exercise the real authenticated REST action with default-off operational flags.
+docker cp newsroom/tests/wp_operations_fixture.php "$wp:/tmp/fvn_operations.php"
+docker exec -e FVN_DISPOSABLE_FIXTURE=1 -e FVN_FIXTURE_OPERATIONS=1 "$wp" php /tmp/fvn_operations.php
