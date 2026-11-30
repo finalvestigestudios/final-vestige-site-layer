@@ -1,0 +1,246 @@
+{
+  "date": "2026-11-30",
+  "scope": "read-only WordPress VIEW, public reader, catalog evidence; no browser or production writes",
+  "post": {
+    "id": 277,
+    "url": "https://finalvestige.com/2026/08/19/the-boat-went-over-the-trees-lituya-bay/",
+    "modified": "2026-11-25T09:12:57",
+    "featuredMedia": 0,
+    "renderedPageStatus": 200,
+    "ogImage": "https://i0.wp.com/finalvestige.com/wp-content/uploads/2026/11/fv-site-icon-512.png?fit=512%2C512&ssl=1"
+  },
+  "traffic": {
+    "from": "2026-11-23",
+    "to": "2026-11-29",
+    "views": 5,
+    "attributedCampaignViews": null,
+    "referrersSitewide": [
+      {
+        "label": "Search Engines",
+        "views": 4
+      }
+    ]
+  },
+  "mediaSearch": {
+    "query": "lituya",
+    "returned": 0,
+    "meaning": "search result only, not proof no alternate attachment exists"
+  },
+  "slots": [
+    {
+      "slot": "277:0",
+      "viewSrc": "https://i0.wp.com/www.datosfreak.org/wp-content/uploads/2019/01/Tsunami-maremoto-Lituya-Alaska-1958-1.jpg?ssl=1",
+      "originalProbeUrl": "https://www.datosfreak.org/wp-content/uploads/2019/01/Tsunami-maremoto-Lituya-Alaska-1958-1.jpg",
+      "alt": "Aerial view of Lituya Bay after the July 1958 megatsunami showing the stripped shoreline and runup scar.",
+      "pairedDimensions": false,
+      "responsive": false,
+      "sourceReader": "rendered composite with measurements and annotated photograph",
+      "sourceHttpStatus": null,
+      "viewReader": "tool inaccessible",
+      "viewHttpStatus": null,
+      "mobile": {
+        "currentSrc": null,
+        "httpStatus": null,
+        "decode": null,
+        "transferBytes": null,
+        "LCP": null,
+        "CLS": null,
+        "INP": null
+      },
+      "candidate": {
+        "catalog": "https://www.usgs.gov/media/images/lituya-bay-1958",
+        "secondaryCatalog": null,
+        "match": "related aerial photograph, NOT the composite",
+        "rights": "USGS catalog public domain for Don J. Miller photograph only; rights and exact identity of current rendition unresolved",
+        "native": null,
+        "cap": null,
+        "dimensionBasis": null
+      },
+      "decision": "HOLD"
+    },
+    {
+      "slot": "277:1",
+      "viewSrc": "https://i0.wp.com/www.researchgate.net/profile/Tim-Davies-4/publication/258771194/figure/fig10/AS%3A669504034914309%401536632655693/Lituya-Bay-following-the-1958-tsunami-a-NW-panoramic-view-of-Lituya-Bay-and-Centoaph.png?ssl=1",
+      "originalProbeUrl": "https://www.researchgate.net/profile/Tim-Davies-4/publication/258771194/figure/fig10/AS%3A669504034914309%401536632655693/Lituya-Bay-following-the-1958-tsunami-a-NW-panoramic-view-of-Lituya-Bay-and-Centoaph.png",
+      "alt": "Scientific aerial view of Lituya Bay showing the fjord, Cenotaph Island and tsunami damage.",
+      "pairedDimensions": false,
+      "responsive": false,
+      "sourceReader": "tool DisabledError",
+      "sourceHttpStatus": null,
+      "viewReader": "tool inaccessible",
+      "viewHttpStatus": null,
+      "mobile": {
+        "currentSrc": null,
+        "httpStatus": null,
+        "decode": null,
+        "transferBytes": null,
+        "LCP": null,
+        "CLS": null,
+        "INP": null
+      },
+      "candidate": {
+        "catalog": "https://www.usgs.gov/media/images/lituya-bay-1958",
+        "secondaryCatalog": null,
+        "match": "related only; original research figure not inspected",
+        "rights": "USGS catalog public domain for Don J. Miller photograph only; rights and exact identity of current rendition unresolved",
+        "native": null,
+        "cap": null,
+        "dimensionBasis": null
+      },
+      "decision": "HOLD"
+    },
+    {
+      "slot": "277:2",
+      "viewSrc": "https://i0.wp.com/indomgb.s3.amazonaws.com/wp-content/uploads/2025/10/29031840/gigantesca-cicatriz-en-el-acantilado-que-se-ID7X2VZ6AZGR5EAPSHH3IDCIUQ.jpg?ssl=1",
+      "originalProbeUrl": "https://indomgb.s3.amazonaws.com/wp-content/uploads/2025/10/29031840/gigantesca-cicatriz-en-el-acantilado-que-se-ID7X2VZ6AZGR5EAPSHH3IDCIUQ.jpg",
+      "alt": "The enormous landslide and runup scar at the head of Lituya Bay.",
+      "pairedDimensions": false,
+      "responsive": false,
+      "sourceReader": "rendered black-and-white cliff photograph",
+      "sourceHttpStatus": null,
+      "viewReader": "tool inaccessible",
+      "viewHttpStatus": null,
+      "mobile": {
+        "currentSrc": null,
+        "httpStatus": null,
+        "decode": null,
+        "transferBytes": null,
+        "LCP": null,
+        "CLS": null,
+        "INP": null
+      },
+      "candidate": {
+        "catalog": "https://science.nasa.gov/earth/earth-observatory/lituya-bays-apocalyptic-wave-147557/",
+        "secondaryCatalog": null,
+        "match": "possible same scene, exact crop unverified",
+        "rights": "USGS catalog public domain for Don J. Miller photograph only; rights and exact identity of current rendition unresolved",
+        "native": null,
+        "cap": null,
+        "dimensionBasis": null
+      },
+      "decision": "HOLD"
+    },
+    {
+      "slot": "277:3",
+      "viewSrc": "https://i0.wp.com/imagerenderer.com/images/rendered/default/greeting-card/images-medium-5/4-damage-from-1958-lituya-bay-tsunami-us-geological-surveyscience-photo-library.jpg?ssl=1",
+      "originalProbeUrl": "https://imagerenderer.com/images/rendered/default/greeting-card/images-medium-5/4-damage-from-1958-lituya-bay-tsunami-us-geological-surveyscience-photo-library.jpg",
+      "alt": "Shoreline stripped of mature forest by the 1958 Lituya Bay tsunami.",
+      "pairedDimensions": false,
+      "responsive": false,
+      "sourceReader": "tool inaccessible",
+      "sourceHttpStatus": null,
+      "viewReader": "tool inaccessible",
+      "viewHttpStatus": null,
+      "mobile": {
+        "currentSrc": null,
+        "httpStatus": null,
+        "decode": null,
+        "transferBytes": null,
+        "LCP": null,
+        "CLS": null,
+        "INP": null
+      },
+      "candidate": {
+        "catalog": "https://www.usgs.gov/media/images/lituya-bay-1958",
+        "secondaryCatalog": null,
+        "match": "related only; commercial print endpoint not inspected",
+        "rights": "USGS catalog public domain for Don J. Miller photograph only; rights and exact identity of current rendition unresolved",
+        "native": null,
+        "cap": null,
+        "dimensionBasis": null
+      },
+      "decision": "HOLD"
+    },
+    {
+      "slot": "277:4",
+      "viewSrc": "https://i0.wp.com/miro.medium.com/v2/resize%3Afit%3A1400/1%2ANtiMuQy8rJhpG_xg-nv92g.png?ssl=1",
+      "originalProbeUrl": "https://miro.medium.com/v2/resize%3Afit%3A1400/1%2ANtiMuQy8rJhpG_xg-nv92g.png",
+      "alt": "Aerial photograph showing the pale band left where the 1958 wave stripped forest around Lituya Bay.",
+      "pairedDimensions": false,
+      "responsive": false,
+      "sourceReader": "rendered aerial photo with added red/yellow arrows",
+      "sourceHttpStatus": null,
+      "viewReader": "tool inaccessible",
+      "viewHttpStatus": null,
+      "mobile": {
+        "currentSrc": null,
+        "httpStatus": null,
+        "decode": null,
+        "transferBytes": null,
+        "LCP": null,
+        "CLS": null,
+        "INP": null
+      },
+      "candidate": {
+        "catalog": "https://www.usgs.gov/media/images/lituya-bay-1958",
+        "secondaryCatalog": null,
+        "match": "possible underlying frame; added arrows must not be silently removed",
+        "rights": "USGS catalog public domain for Don J. Miller photograph only; rights and exact identity of current rendition unresolved",
+        "native": null,
+        "cap": null,
+        "dimensionBasis": null
+      },
+      "decision": "HOLD"
+    },
+    {
+      "slot": "277:5",
+      "viewSrc": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Lituyabay_Earth_Observatory_image_2020.jpg",
+      "originalProbeUrl": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Lituyabay_Earth_Observatory_image_2020.jpg",
+      "alt": "Modern satellite view of Lituya Bay, Alaska, with forest regrown around the shoreline.",
+      "pairedDimensions": false,
+      "responsive": false,
+      "sourceReader": "rendered annotated false-color satellite image",
+      "sourceHttpStatus": null,
+      "viewReader": "rendered image",
+      "viewHttpStatus": null,
+      "mobile": {
+        "currentSrc": null,
+        "httpStatus": null,
+        "decode": null,
+        "transferBytes": null,
+        "LCP": null,
+        "CLS": null,
+        "INP": null
+      },
+      "candidate": {
+        "catalog": "https://science.nasa.gov/earth/earth-observatory/lituya-bays-apocalyptic-wave-147557/",
+        "secondaryCatalog": "https://commons.wikimedia.org/wiki/File:Lituyabay_Earth_Observatory_image_2020.jpg",
+        "match": "same cataloged satellite product; exact hash/crop unverified",
+        "rights": "Commons US public-domain NASA claim; NASA credits Lauren Dauphin using USGS Landsat data",
+        "native": [
+          720,
+          480
+        ],
+        "cap": [
+          720,
+          480
+        ],
+        "dimensionBasis": "Commons original catalog, not binary verification; no upscale"
+      },
+      "decision": "HOLD"
+    }
+  ],
+  "baseline": {
+    "historicalPosts": 61,
+    "historicalSlots": 355,
+    "nov17Posts": 66,
+    "nov17Slots": 361,
+    "reportedBroken": 42,
+    "reportedSavingsPercent": 76,
+    "verified": false,
+    "oversizedStoredCount": 20,
+    "oversizedStoredBytes": 64385752,
+    "worklistBlob": "71280920640a00551b4d2c2b54fa0f95e33030b8"
+  },
+  "copyReview": {
+    "url": "https://finalvestige.com/2026/08/19/the-boat-went-over-the-trees-lituya-bay/",
+    "element": "image 277:0 alt attribute, only if existing composite is retained and independently confirmed",
+    "current": "Aerial view of Lituya Bay after the July 1958 megatsunami showing the stripped shoreline and runup scar.",
+    "proposed": "Two-panel illustration of the 1958 Lituya Bay tsunami: a diagram of the rockslide and wave runup above an annotated aerial photograph showing the rockfall scar and forest trimline.",
+    "reason": "Existing alt describes only the aerial view; the source reader showed a diagram and annotated photo.",
+    "seoTarget": "None; accessibility and accurate image description",
+    "approvalStatus": "PENDING_FOUNDER_EXACT_COPY_APPROVAL",
+    "implementation": "none"
+  },
+  "plan": "Existing Site QA collector first; cold mobile and desktop decode/currentSrc/status/MIME/transfer/screenshot. Verify same frame, annotations, rights, credit and binary hash; preserve wording and provenance. Existing attachment reuse first; otherwise rights-cleared master, proportional max-width 960 without upscale, retain full-resolution link and old URL for rollback. Stage only after approvals. No cache or WP writes."
+}
