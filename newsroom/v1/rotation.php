@@ -102,7 +102,7 @@ function fvn_archive_page_url($page,$filters=[]) {
     $url=$page===1?fvn_archive_url():trailingslashit(fvn_archive_url()).'page/'.$page.'/';
     $args=[];
     foreach (['q','desk','from','to','sort'] as $key) {
-        if (!empty($filters[$key])&&($key!=='sort'||$filters[$key]!=='newest')) $args['fvn_'.$key]=$filters[$key];
+        if (!empty($filters[$key])&&($key!=='sort'||$filters[$key]!=='newest')) $args['fvn_'.$key]=rawurlencode($filters[$key]);
     }
     return $args?add_query_arg($args,$url):$url;
 }
