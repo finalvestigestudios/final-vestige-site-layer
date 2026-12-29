@@ -1,0 +1,32 @@
+[
+  {
+    "viewport": 320,
+    "scroll_width": 320,
+    "cta_visible_horizontal": true,
+    "cta_height": 75.59375
+  },
+  {
+    "viewport": 360,
+    "scroll_width": 360,
+    "cta_visible_horizontal": true,
+    "cta_height": 75.59375
+  },
+  {
+    "viewport": 390,
+    "scroll_width": 390,
+    "cta_visible_horizontal": true,
+    "cta_height": 75.59375
+  },
+  {
+    "viewport": 768,
+    "scroll_width": 768,
+    "cta_visible_horizontal": true,
+    "cta_height": 51.796875
+  },
+  {
+    "viewport": 1440,
+    "scroll_width": 1440,
+    "cta_visible_horizontal": true,
+    "cta_height": 51.796875
+  }
+]
