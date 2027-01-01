@@ -1,0 +1,32 @@
+[
+  {
+    "width": 320,
+    "scroll_width": 320,
+    "cta_height": 82.38,
+    "pass": true
+  },
+  {
+    "width": 360,
+    "scroll_width": 360,
+    "cta_height": 82.38,
+    "pass": true
+  },
+  {
+    "width": 390,
+    "scroll_width": 390,
+    "cta_height": 55.19,
+    "pass": true
+  },
+  {
+    "width": 768,
+    "scroll_width": 768,
+    "cta_height": 55.19,
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "scroll_width": 1440,
+    "cta_height": 55.19,
+    "pass": true
+  }
+]
