@@ -1,0 +1,23 @@
+Subject: Apollo 1: What NASA could prove
+
+Preheader: The inquiry could not identify one spark, but it identified what had to change.
+
+A number can look more certain than the document it came from. In February 1967, a preliminary NASA account put the interval between the first indication of the Apollo 1 fire and cabin rupture at fourteen seconds. It also warned that recordings from different stations might be out of sync. The final Review Board described the first stage as lasting approximately fifteen seconds after the crew reported the fire.
+
+That difference does not rewrite what happened on January 27, 1967. It shows why the starting point, endpoint and precision of a measurement matter. Neither figure establishes the exact instant of ignition.
+
+The Board found an electrical arc to be the most likely initiating event, but could not establish a single ignition source conclusively. It did identify multiple dangerous conditions, including a pressurized oxygen atmosphere, combustible material and inadequate escape provisions. The inward-opening inner hatch could not be opened while the cabin remained pressurized before rupture.
+
+The lesson is practical: separate a probable trigger from the conditions that allowed a failure to become disastrous. Investigators can establish what must change even when one detail remains unresolved.
+
+Our Apollo 1 Evidence Atlas brings six records together, with links to the original material and explanations of where the evidence stops. You do not need to buy anything or subscribe again to read it.
+
+Explore the six Apollo 1 records
+https://finalvestige.com/apollo-1-evidence-atlas/
+
+Sources:
+NASA: Seamans preliminary report, February 3, 1967: https://www.nasa.gov/history/Apollo204/seamans.html
+NASA: Apollo 204 Review Board findings: https://www.nasa.gov/wp-content/uploads/static/history/Apollo204/find.html
+NASA: complete Apollo 204 Review Board report: https://www.nasa.gov/missions/apollo/apollo-1/report-of-the-apollo-204-review-board/
+
+REVIEW ONLY — UNSENT. Postal address: [[VALID_POSTAL_ADDRESS_REQUIRED]]. Unsubscribe: [[PROVIDER_UNSUBSCRIBE_MUST_BE_VERIFIED]].
